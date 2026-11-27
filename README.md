@@ -2,8 +2,6 @@
 
 Un equipo de agentes para Claude Code. Le dices qué quieres construir y Herse lo especifica, lo reparte entre roles especializados (producto, arquitectura, backend, frontend, QA, revisión, seguridad...), lo revisa y te entrega la rama lista para PR.
 
-*El nombre viene del mito: Herse, la que hace realidad el encargo de Hermes.*
-
 ## Cómo trabaja
 
 1. **Spec:** escribe qué se va a construir y anota lo que decidió por ti.
