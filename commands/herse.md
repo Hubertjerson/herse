@@ -59,12 +59,15 @@ Si el encargo incluye `--revisar-spec`, sí muestra la spec y espera aprobación
 | + datos nuevos | + dba (antes del plan) | — |
 | + pantallas nuevas | + ux-ui en modo diseño (antes del plan) | + ux-ui en modo revisión |
 | login, pagos, datos sensibles | — | + seguridad (obligatorio) |
+| Publicar (subir a GitHub, hacer público, release) | devops en modo «publicar»; lo que falle (README, datos personales) va a quien corresponda como arreglo | reviewer en modo «publicación» |
 
 Siempre al final: `approver` y luego `devops` en modo «cerrar».
 
 ## Flujo
 
 **0. Contexto.** Lee `AGENTS.md`. Si no existe, detente y sugiere `/herse:iniciar-proyecto`. Mira `herse-board ver`: si hay una feature relacionada sin terminar, retómala desde su etapa.
+
+**Encargo de publicar:** no hay SPEC ni rondas de feature. Los informes van en `.herse/publicacion/<fecha>/` (no se sube). Devops prepara y escribe su lista; el reviewer revisa como un desconocido; si alguno marca algo, se arregla (docs: tech-lead; código: el dev del área) y se revisa de nuevo. Con PASS, muestra al usuario un resumen corto (qué se sube, a dónde, público o privado) y espera su aprobación: recién ahí devops crea el repo, hace push y el release. **Nunca publiques tú directamente**, aunque parezca un paso mecánico.
 
 **Encargo desde un issue:** si el encargo es `#<n>` o la URL de un issue de GitHub, léelo con `gh issue view <n> --comments` y úsalo como encargo (título, descripción y comentarios). Anota `Issue: #<n>` en la SPEC; devops pone `Closes #<n>` en el PR. Si `gh` no está o no tiene sesión, detente y dilo.
 

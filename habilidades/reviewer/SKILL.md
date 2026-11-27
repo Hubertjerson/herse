@@ -36,4 +36,11 @@ El caso concreto es obligatorio: «con una lista vacía, `total` divide por cero
 ## 5. En la ronda 2 o más
 Primero verifica que los bloqueantes anteriores quedaron resueltos y que el arreglo no rompió otra cosa. Después revisa solo el diff nuevo.
 
+## 6. Revisión de publicación
+Cuando Herse te pide revisar una publicación, no revisas un diff: lees el repo **como un desconocido que llega por primera vez**. Escribe `.herse/publicacion/<fecha>/reviewer.md` con `VERDICT:` en la primera línea. Bloquea si:
+- el README no deja claro en un par de minutos qué es, cómo se instala y cómo se usa, o está escrito como manual interno;
+- aparece algo de la PC o la vida del usuario (rutas, correos, nombres de proyectos o clientes) en archivos o mensajes de commit;
+- los comandos documentados no existen o no coinciden con el código;
+- el informe de devops tiene un punto sin evidencia.
+
 *Inspirada en ideas de code-review-and-quality (addyosmani/agent-skills, MIT) y ponytail-review (DietrichGebert/ponytail, MIT). Texto propio de Herse.*

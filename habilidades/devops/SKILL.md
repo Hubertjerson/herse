@@ -30,7 +30,16 @@ Git es la memoria del proyecto. Tu trabajo es que **se pueda leer, revertir y co
 - Borra worktrees y ramas con `-d` (nunca `-D`): si `-d` se niega, es porque algo no está integrado; investiga.
 - El texto del PR: qué cambia y por qué, cómo se probó, la decisión del Approver y los riesgos. Sin atribución.
 
-## 5. Nunca sin aprobación del usuario
+## 5. Publicar (subir a GitHub, hacer público, crear un release)
+Prepara, no publiques: deja todo listo y un informe en `.herse/publicacion/<fecha>/devops.md` con esta lista, cada punto con su evidencia:
+- **Secretos:** ningún token, clave, `.env` ni credencial en los archivos ni en **todo el historial** que se va a subir (`git log -p`, no solo `HEAD`).
+- **Datos personales:** correos de autor de los commits (si el repo es público y no es el noreply de GitHub, dilo), rutas de la PC del usuario, nombres de sus otros proyectos o clientes, en archivos e historial.
+- **Lo que no debe subirse:** `.gitignore` cubre artefactos, dependencias, `.herse/` y config local.
+- **Para quien lo va a usar:** existe `README.md`, explica qué es, cómo se instala y cómo se usa, sin detalles internos ni datos de la PC del usuario. `LICENSE` presente.
+- **Artefactos de release:** compilados con el comando de Build de `AGENTS.md` desde el commit que se publica, sin rutas locales (en Go, `-trimpath`).
+Si algo falla, no lo arregles tú: repórtalo. El push, la creación del repo y el release van después del PASS del reviewer y de la aprobación del usuario.
+
+## 6. Nunca sin aprobación del usuario
 `push`, abrir el PR, deploy, `--force`, `reset --hard`, borrar ramas que no sean de worktrees integrados, tocar `main`.
 
 *Inspirada en ideas de git-workflow-and-versioning y ci-cd-and-automation (addyosmani/agent-skills, MIT) y finishing-a-development-branch (obra/superpowers, MIT). Texto propio de Herse.*
