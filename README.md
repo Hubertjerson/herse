@@ -1,106 +1,75 @@
 # Herse
 
-> *Herse: la que hace realidad el encargo de Hermes.*
+Un equipo de agentes para Claude Code. Le dices qué quieres construir y Herse lo especifica, lo reparte entre roles especializados (producto, arquitectura, backend, frontend, QA, revisión, seguridad...), lo revisa y te entrega la rama lista para PR.
 
-Nombre completo de su autor, Hubert Jerson: "la mente brillante que es peregrina". En el mito, Herse es la amada de Hermes, el mensajero y peregrino. Tú traes el encargo, Herse lo hace realidad.
+*El nombre viene del mito: Herse, la que hace realidad el encargo de Hermes.*
 
-Equipo multiagente **spec-driven** para Claude Code. Le dices qué quieres; Herse escribe la spec, delega a roles especializados (en paralelo cuando se puede), verifica con QA y review, integra y te entrega un PR.
+## Cómo trabaja
 
-## Flujo
+1. **Spec:** escribe qué se va a construir y anota lo que decidió por ti.
+2. **Plan:** divide el trabajo en tareas.
+3. **Desarrollo en paralelo:** varios agentes programan a la vez, cada uno en su propia copia del repo.
+4. **Rondas de revisión:** QA, revisión de código y seguridad prueban el resultado; si algo falla, vuelve al desarrollador.
+5. **Aprobación:** un agente decide si está listo o si necesita que lo veas tú.
+6. **Reporte corto:** qué se hizo y qué decidió por ti.
 
-```
-/herse "quiero X"
-  → product-owner: SPEC.md            (decide lo ambiguo → «Supuestos»; --revisar-spec para aprobarla)
-  → arquitecto:    PLAN.md + TASKS.md   (+ dba / ux-ui en modo diseño si aplica)
-  → backend / frontend en paralelo (1 worktree por agente, 1 commit por tarea)
-  → RONDA N: devops integra · la app se levanta · qa + reviewer (+ seguridad, + ux-ui) EN PARALELO
-      cada uno escribe reportes/ronda-N/<rol>.md con «VERDICT: PASS|CHANGES» · se espera a todos
-      CHANGES → se REANUDA al mismo dev (máx. 3 rondas → tech-lead → tú)
-  → approver: decision.md «APPROVE|ESCALATE» según criterios y riesgo
-  → devops: con APPROVE integra en la rama de trabajo (local; «Merge automático: no» lo evita), limpia worktrees
-  → retro (siempre, en silencio): aprendizajes del proyecto a memoria; mejoras de Herse solo propuestas (mejoras/registro.md)
-  → reporte con rondas, decisión y «Decisiones que tomé por ti»   ✋ único punto donde apruebas
-```
+Solo te pide algo al final. **Nunca hace push sin tu permiso.**
 
-## Roles
+## Requisitos
 
-| Núcleo | Segunda ola |
-|---|---|
-| product-owner, arquitecto, backend, frontend, qa, reviewer, approver, devops | tech-lead, ux-ui, dba, seguridad |
-
-Herse (el comando `/herse`) es la jefa de proyecto: corre en tu sesión principal y no escribe código.
-
-## Habilidades por rol
-
-Cada rol tiene su propia habilidad en `habilidades/<rol>/SKILL.md` (formato de skill): cómo hacer bien su trabajo, adaptado al flujo de Herse. Solo la carga su rol, así que no aparecen en tu lista de skills ni dependen de otros plugins. Los 12 roles tienen la suya. Arquitecto, backend, frontend y tech-lead además usan Context7 (si está conectado) para consultar la documentación actual de cada librería. Están inspiradas en skills abiertas (addyosmani/agent-skills, ponytail, frontend-design), con texto propio y el crédito al pie de cada una.
+- [Claude Code](https://docs.claude.com/claude-code)
+- Node 24 o superior
+- Opcional: la extensión Claude in Chrome, para que QA y UX/UI prueben la app en el navegador
 
 ## Instalar
 
-Desde GitHub:
+En Claude Code:
 
 ```
 /plugin marketplace add Hubertjerson/herse
 /plugin install herse@herse-local
 ```
 
-Desde una copia local: `/plugin marketplace add <ruta-a-herse>`, y luego el mismo `install`.
-Para probar sin instalar: `claude --plugin-dir <ruta-a-herse>`.
+## Primer uso
 
-Requisitos: Claude Code y Node 24 o superior (la memoria usa `node:sqlite`). Para que QA y UX/UI prueben la app en el navegador, la extensión Claude in Chrome.
+Desde la carpeta de tu proyecto:
 
-**Lanza `/herse:herse` desde la carpeta del proyecto**, no desde la de Herse. Claude Code guarda los transcripts por carpeta, y el panel calcula los tokens y el costo de cada proyecto a partir de ellos.
+```
+/herse:iniciar-proyecto              # una vez por repo
+/herse:herse "quiero un login con Google"
+/herse:estado                        # en qué va todo
+```
 
-## Usar
-
-**Modo consola Herse (recomendado):** agrega a tu perfil de PowerShell la función `herse` (ver más abajo). En la carpeta del proyecto, `herse` abre Claude Code con Herse como agente principal: todo lo que escribas en esa consola lo atiende Herse hasta cerrarla. `herse "quiero X"` además lanza el encargo. Para Claude sin Herse, usa `claude`.
+**Opcional, consola Herse (PowerShell):** con esta función en tu perfil (`notepad $PROFILE`), escribir `herse` en la carpeta del proyecto abre Claude Code con Herse como agente principal; `herse "quiero X"` además lanza el encargo.
 
 ```powershell
 function herse {
-    $env:HERSE_SESION = '1'; $env:HERSE_HOME = '<ruta-a-herse>'
+    $env:HERSE_SESION = '1'; $env:HERSE_HOME = '<carpeta-del-plugin>'
     try { claude --agent herse:herse @args }
     finally { Remove-Item Env:HERSE_SESION, Env:HERSE_HOME -ErrorAction SilentlyContinue }
 }
 ```
 
-Con el comando de barra:
+`<carpeta-del-plugin>` es donde quedó instalado Herse; con el marketplace suele ser `~\.claude\plugins\cache\herse-local\herse\<versión>`.
 
-```
-/herse:iniciar-proyecto        # una vez por repo: crea AGENTS.md, specs/, docs/adr/
-/herse "quiero un login con Google"
-/herse:estado                  # en qué va todo
-```
+## Qué queda en tu repo
 
-## Memoria
+- `AGENTS.md`: stack, comandos y reglas del proyecto.
+- `specs/`: una carpeta por feature (spec, plan, tareas y reportes).
+- `docs/adr/`: decisiones técnicas permanentes.
 
-| Qué | Dónde | Git |
-|---|---|---|
-| Stack y reglas del proyecto | `AGENTS.md` | ✅ |
-| Trabajo en curso | `specs/<NNN>-<slug>/` (SPEC, PLAN, TASKS, reportes) | ✅ |
-| Decisiones permanentes | `docs/adr/` | ✅ |
-| Decisiones, resúmenes, bloqueos, aprendizajes | `~/.herse/herse.db` (SQLite + búsqueda FTS5) | ❌ |
-| Estado de cada feature (etapa, rondas, veredictos), lo lee el panel | `.herse/board.json` (lo calcula `bin/herse-board.js`) | ❌ |
-| Log de todo lo que hicieron los agentes (`herse`, `herse:<rol>`; otra sesión de Claude abierta en el repo queda como `sesion`) | `.herse/events.jsonl` | ❌ |
-| Historial completo de cada sesión | `~/.claude/projects/...` (lo guarda Claude Code; la DB anota la ruta en cada compactación) | ❌ |
+## Privacidad
 
-**Para no gastar tokens:** los agentes no cargan la memoria, la consultan. Al iniciar o tras compactar, un hook inyecta un índice de ~200 tokens (feature activa + últimas 5 memorias). El detalle se pide con `herse-mem buscar`, que devuelve fragmentos cortos con su fuente. Cada memoria tiene un máximo de 500 caracteres.
+La memoria (`~/.herse/`) y los registros (`.herse/` en tu repo, ignorado por git) quedan solo en tu PC y nunca se suben. No guardan código: solo resúmenes y metadatos.
 
-```
-node bin/herse-mem.js guardar --tipo decision --feature 003-login "JWT de 15 min + refresh en cookie httpOnly"
-node bin/herse-mem.js buscar "jwt"            # este proyecto
-node bin/herse-mem.js buscar "jwt" --todos    # todos tus proyectos
-node bin/herse-mem.js contexto
-```
+## Herse Panel
 
-Ni el log ni la DB guardan código: solo resúmenes y metadatos, para que nada de un proyecto o empresa se filtre a otro.
-
-## Verificar
-
-```
-node hooks/log-event.js --test
-node bin/herse-mem.js --test
-node bin/herse-board.js --test
-```
+Para ver a los agentes trabajar en vivo (tokens, costo, avance de cada feature): [Herse Panel](https://github.com/Hubertjerson/herse-panel). Descarga en Releases.
 
 ## Licencia
 
 MIT, ver [LICENSE](LICENSE).
+
+---
+
+¿Quieres contribuir o entender las piezas internas? Ver [docs/como-funciona.md](docs/como-funciona.md).
