@@ -1,0 +1,15 @@
+{
+  "name": "herse-local",
+  "owner": {
+    "name": "Hubert Jerson"
+  },
+  "plugins": [
+    {
+      "name": "herse",
+      "source": "./",
+      "description": "Equipo multiagente spec-driven: SPEC → PLAN → devs en paralelo → rondas de revisión → Approver → PR",
+      "license": "MIT"
+    }
+  ],
+  "description": "Herse: equipo multiagente spec-driven para Claude Code. Le das un encargo y una jefa de proyecto lo especifica, lo reparte entre 12 roles en paralelo, lo revisa en rondas y te entrega la rama lista para PR."
+}

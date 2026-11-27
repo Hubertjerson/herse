@@ -1,0 +1,9 @@
+{
+  "name": "herse",
+  "version": "0.1.0",
+  "description": "Herse: equipo multiagente spec-driven. Tú das el encargo, Herse especifica, delega en paralelo, revisa y entrega un PR.",
+  "author": {
+    "name": "Hubert Jerson"
+  },
+  "license": "MIT"
+}

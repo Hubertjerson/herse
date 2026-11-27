@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/herse-mem.js\" contexto" }] }
+    ],
+    "PreCompact": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/herse-mem.js\" compactacion" }] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/log-event.js\"" }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/log-event.js\"" }] }
+    ],
+    "SubagentStop": [
+      { "hooks": [
+        { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/log-event.js\"" },
+        { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/herse-board.js\" sync" }
+      ] }
+    ],
+    "Stop": [
+      { "hooks": [
+        { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/log-event.js\"" },
+        { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/herse-board.js\" sync" },
+        { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/herse-mem.js\" verificar" }
+      ] }
+    ]
+  }
+}
