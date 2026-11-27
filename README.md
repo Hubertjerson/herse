@@ -2,8 +2,6 @@
 
 > *Herse: la que hace realidad el encargo de Hermes.*
 
-Nombre completo de su autor, Hubert Jerson: "la mente brillante que es peregrina". En el mito, Herse es la amada de Hermes, el mensajero y peregrino. Tú traes el encargo, Herse lo hace realidad.
-
 Equipo multiagente **spec-driven** para Claude Code. Le dices qué quieres; Herse escribe la spec, delega a roles especializados (en paralelo cuando se puede), verifica con QA y review, integra y te entrega un PR.
 
 ## Flujo
