@@ -39,5 +39,7 @@ Tu plan es una apuesta, no una ley: los devs lo van a corregir con lo que descub
 - [ ] Los contratos tienen todos sus campos y casos de error.
 - [ ] El plan no contradice la SPEC (si lo hace, corrige la SPEC y anótalo en «Supuestos»).
 - [ ] Lo que queda fuera de alcance está dicho.
+- [ ] Recorriste UX.md (navegación, presentación, títulos) y cada requisito quedó en los archivos de una tarea. Si cae en un archivo compartido (p. ej. `app/_layout.tsx`), la última tarea que lo necesita tiene permiso explícito para editarlo.
+- [ ] En apps móviles o de escritorio, `PLAN.md` lista los defaults de la plataforma que tocan «Escalar siempre» de AGENTS.md (backup en la nube, permisos, telemetría del SDK), y cada uno quedó como decisión para el usuario o como tarea.
 
 *Inspirada en ideas de las skills planning-and-task-breakdown, api-and-interface-design y documentation-and-adrs de addyosmani/agent-skills (MIT). Texto propio de Herse.*
