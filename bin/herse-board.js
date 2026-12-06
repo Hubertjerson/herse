@@ -3,12 +3,15 @@
 // Se CALCULA desde los archivos: una sola fuente de verdad, nada se escribe a mano.
 //   specs/<NNN>-<slug>/SPEC.md, TASKS.md           → etapa y tareas
 //   specs/<NNN>-<slug>/reportes/ronda-<N>/<rol>.md   → veredictos (1.ª línea: VERDICT: PASS|CHANGES)
+//   specs/<NNN>-<slug>/reportes/ronda-<N>/gate.md    → puerta automática (1.ª línea: GATE: PASS|FAIL)
+//   specs/<NNN>-<slug>/reportes/cierre/gate.md       → la misma puerta antes de integrar en la base
 //   specs/<NNN>-<slug>/decision.md                   → APPROVE | ESCALATE (1.ª línea)
 //   git: feature/<NNN>-<slug> integrada en la rama base → merged
 // Lo único que Herse registra a mano: el agente de cada tarea, para reanudarlo en un reintento.
 //
 //   herse-board sync                         # recalcula board.json (lo llaman los hooks)
 //   herse-board agente <feature> <T#> <id>   # anota el agente que construyó una tarea
+//   herse-board costo <feature>              # suma lo que costaron los subagentes de la feature
 //   herse-board ver                          # imprime board.json
 const fs = require('fs');
 const path = require('path');
@@ -28,6 +31,11 @@ const primeraLinea = (txt) => (txt || '').split(/\r?\n/).find((l) => l.trim()) |
 function veredicto(txt) {
   const m = primeraLinea(txt).match(/VERDICT:\s*(PASS|CHANGES)/i);
   return m ? m[1].toUpperCase() : 'invalido';
+}
+
+function gate(txt) {
+  const m = primeraLinea(txt).match(/GATE:\s*(PASS|FAIL)/i);
+  return m ? m[1].toUpperCase() : null;
 }
 
 function decision(txt) {
@@ -61,7 +69,7 @@ function integrada(raiz, rama) {
 }
 
 // Etapas: spec → plan → build → review → approve → merged | needs-human
-function feature(raiz, id, agentes = {}, esIntegrada = integrada) {
+function feature(raiz, id, agentes = {}, esIntegrada = integrada, costos = {}) {
   const dir = path.join(raiz, 'specs', id);
   const ts = tareas(leer(path.join(dir, 'TASKS.md')));
   const rondasDir = path.join(dir, 'reportes');
@@ -73,9 +81,11 @@ function feature(raiz, id, agentes = {}, esIntegrada = integrada) {
       for (const f of fs.readdirSync(path.join(rondasDir, r)).filter((f) => f.endsWith('.md'))) {
         const rol = f.slice(0, -3);
         if (REVISORES_VALIDOS.includes(rol)) revisiones[n][rol] = veredicto(leer(path.join(rondasDir, r, f)));
+        if (rol === 'gate') revisiones[n].gate = gate(leer(path.join(rondasDir, r, f)));
       }
     }
   }
+  const gateCierre = gate(leer(path.join(rondasDir, 'cierre', 'gate.md')));
   const ronda = Math.max(0, ...Object.keys(revisiones).map(Number));
   const dec = decision(leer(path.join(dir, 'decision.md')));
   const rama = `feature/${id}`;
@@ -91,6 +101,8 @@ function feature(raiz, id, agentes = {}, esIntegrada = integrada) {
     etapa,
     ronda,
     decision: dec,
+    gateCierre,
+    costo: costos[id] || null,
     tareas: ts.map((t) => ({ ...t, agente: (agentes[id] || {})[t.id] || null })),
     revisiones,
   };
@@ -105,8 +117,9 @@ function sync(raiz, esIntegrada = integrada) {
   if (!fs.existsSync(specs)) return null;
   const previo = JSON.parse(leer(rutaBoard(raiz)) || '{}');
   const agentes = previo.agentes || {};
-  const features = fs.readdirSync(specs).filter((d) => /^\d+/.test(d)).sort().map((id) => feature(raiz, id, agentes, esIntegrada));
-  const board = { actualizado: new Date().toISOString(), agentes, features };
+  const costos = previo.costos || {};
+  const features = fs.readdirSync(specs).filter((d) => /^\d+/.test(d)).sort().map((id) => feature(raiz, id, agentes, esIntegrada, costos));
+  const board = { actualizado: new Date().toISOString(), agentes, costos, features };
   fs.mkdirSync(path.dirname(rutaBoard(raiz)), { recursive: true });
   // Escritura atómica: el panel lee mientras esto escribe.
   const tmp = rutaBoard(raiz) + '.tmp';
@@ -125,6 +138,68 @@ function anotarAgente(raiz, fid, tid, agente) {
   return sync(raiz);
 }
 
+// ---- Costo desde los transcripts de Claude Code ----
+// Claude Code guarda cada subagente en ~/.claude/projects/<proyecto>/<sesión>/subagents/agent-<id>.jsonl, con el
+// modelo y los tokens de cada mensaje. Un subagente es de la feature que nombra primero su prompt (Herse empieza
+// cada prompt con `Feature: specs/<NNN-slug>`). Los tokens de la sesión de Herse misma no se atribuyen.
+// ponytail: el formato del transcript no es una interfaz documentada; si Claude Code lo cambia, esto da 0.
+// USD por millón de tokens, precio de lista de la API (2026-11). En suscripción muestra gasto relativo, no la factura.
+const PRECIOS = {
+  'claude-opus-5-5': { in: 4, out: 20, w5m: 5, w1h: 8, read: 0.2 },
+  'claude-sonnet-5-5': { in: 2, out: 10, w5m: 2.5, w1h: 4, read: 0.1 },
+  'claude-haiku-5-5': { in: 0.1, out: 0.5, w5m: 0.125, w1h: 0.2, read: 0.01 },
+  'claude-fable-5-2': { in: 8, out: 40, w5m: 10, w1h: 16, read: 0.2 },
+};
+
+const dirTranscripts = (raiz) =>
+  path.join(process.env.CLAUDE_CONFIG_DIR || path.join(require('os').homedir(), '.claude'), 'projects', raiz.replace(/[^a-zA-Z0-9]/g, '-'));
+
+function featureDelPrompt(lineaJson) {
+  const m = lineaJson.replace(/\\\\/g, '/').match(/specs\/+(\d{3,}-[\w-]+)/);
+  return m ? m[1] : null;
+}
+
+// Cada mensaje del asistente cuenta una vez (Claude Code lo reparte en varias líneas con el mismo id).
+function costoTranscript(texto) {
+  const vistos = new Set();
+  let usd = 0;
+  let sinPrecio = 0;
+  for (const l of texto.split('\n')) {
+    if (!l.includes('"usage"')) continue;
+    let m;
+    try { m = JSON.parse(l).message; } catch { continue; }
+    if (!m || !m.usage || vistos.has(m.id)) continue;
+    vistos.add(m.id);
+    const p = PRECIOS[m.model];
+    if (!p) { sinPrecio++; continue; }
+    const u = m.usage;
+    const c = u.cache_creation || {};
+    const w1h = c.ephemeral_1h_input_tokens || 0;
+    const w5m = c.ephemeral_5m_input_tokens ?? Math.max(0, (u.cache_creation_input_tokens || 0) - w1h);
+    usd += ((u.input_tokens || 0) * p.in + (u.output_tokens || 0) * p.out + w5m * p.w5m + w1h * p.w1h + (u.cache_read_input_tokens || 0) * p.read) / 1e6;
+  }
+  return { usd, sinPrecio };
+}
+
+function costo(raiz, fid, dir = dirTranscripts(raiz)) {
+  const total = { usd: 0, agentes: 0, sinPrecio: 0, calculado: new Date().toISOString() };
+  if (!fs.existsSync(dir)) return total;
+  for (const sesion of fs.readdirSync(dir)) {
+    const sub = path.join(dir, sesion, 'subagents');
+    if (!fs.existsSync(sub)) continue;
+    for (const f of fs.readdirSync(sub).filter((f) => /^agent-.*\.jsonl$/.test(f))) {
+      const texto = fs.readFileSync(path.join(sub, f), 'utf8');
+      if (featureDelPrompt(texto.split('\n', 1)[0]) !== fid) continue;
+      const c = costoTranscript(texto);
+      total.usd += c.usd;
+      total.sinPrecio += c.sinPrecio;
+      total.agentes++;
+    }
+  }
+  total.usd = Math.round(total.usd * 100) / 100;
+  return total;
+}
+
 function main(argv) {
   const [cmd, ...a] = argv;
   if (cmd === 'sync') {
@@ -140,10 +215,20 @@ function main(argv) {
   if (cmd === 'agente') {
     anotarAgente(raiz, a[0], a[1], a[2]);
     console.log(`agente de ${a[0]} ${a[1]} anotado`);
+  } else if (cmd === 'costo') {
+    if (!a[0]) throw new Error('uso: herse-board costo <feature>');
+    const c = costo(raiz, a[0]);
+    const board = JSON.parse(leer(rutaBoard(raiz)) || '{}');
+    board.costos = { ...(board.costos || {}), [a[0]]: c };
+    fs.mkdirSync(path.dirname(rutaBoard(raiz)), { recursive: true });
+    fs.writeFileSync(rutaBoard(raiz), JSON.stringify(board, null, 2));
+    sync(raiz);
+    console.log(`${a[0]}: US$${c.usd.toFixed(2)} en ${c.agentes} subagentes (precio de lista de la API; sin la sesión de Herse)` +
+      (c.sinPrecio ? ` · ${c.sinPrecio} mensajes de un modelo sin precio en la tabla` : ''));
   } else if (cmd === 'ver') {
     console.log(leer(rutaBoard(raiz)) || '{}');
   } else {
-    console.log('uso: herse-board sync | agente <feature> <T#> <agentId> | ver');
+    console.log('uso: herse-board sync | agente <feature> <T#> <agentId> | costo <feature> | ver');
     process.exitCode = 1;
   }
 }
@@ -170,10 +255,15 @@ function test() {
   fs.writeFileSync(path.join(r1, 'reviewer.md'), 'VERDICT: changes\n- bloqueante');
   fs.writeFileSync(path.join(r1, 'seguridad.md'), 'Todo bien'); // sin veredicto → inválido, Herse lo detecta
   fs.writeFileSync(path.join(r1, 'notas.md'), 'VERDICT: PASS'); // rol desconocido → se ignora
+  fs.writeFileSync(path.join(r1, 'gate.md'), 'GATE: PASS\nCOMMIT: x');
   b = sync(tmp, nunca).features[0];
   assert.strictEqual(b.etapa, 'review');
   assert.strictEqual(b.ronda, 1);
-  assert.deepStrictEqual(b.revisiones['1'], { qa: 'PASS', reviewer: 'CHANGES', seguridad: 'invalido' });
+  assert.deepStrictEqual(b.revisiones['1'], { qa: 'PASS', reviewer: 'CHANGES', seguridad: 'invalido', gate: 'PASS' });
+  assert.strictEqual(b.gateCierre, null);
+  fs.mkdirSync(path.join(f, 'reportes', 'cierre'));
+  fs.writeFileSync(path.join(f, 'reportes', 'cierre', 'gate.md'), 'GATE: FAIL');
+  assert.strictEqual(sync(tmp, nunca).features[0].gateCierre, 'FAIL');
   fs.writeFileSync(path.join(f, 'decision.md'), 'ESCALATE\n## Por qué');
   assert.strictEqual(sync(tmp, nunca).features[0].etapa, 'needs-human');
   assert.strictEqual(sync(tmp, () => true).features[0].etapa, 'merged');
@@ -187,11 +277,26 @@ function test() {
   assert.strictEqual(sync(tmp, nunca).features[0].tareas[1].agente, 'abc123');
   assert.strictEqual(raizProyecto('C:\\r\\M\\.claude\\worktrees\\a'), 'C:/r/M');
   assert.strictEqual(sync(path.join(tmp, 'no-existe')), null);
+  // costo: un mensaje repartido en dos líneas cuenta una vez; la feature es la primera que nombra el prompt
+  const msg = (id, model) => JSON.stringify({ message: { id, model, usage: { input_tokens: 1e6, output_tokens: 0, cache_read_input_tokens: 1e6,
+    cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 1e6 } } } });
+  const c = costoTranscript([msg('a', 'claude-opus-5-5'), msg('a', 'claude-opus-5-5'), msg('b', 'otro')].join('\n'));
+  assert.strictEqual(Math.round(c.usd * 100) / 100, 12.2);
+  assert.strictEqual(c.sinPrecio, 1);
+  assert.strictEqual(featureDelPrompt('{"content":"Feature: specs/004-x-y. No toques specs/003-z/PR.md"}'), '004-x-y');
+  assert.strictEqual(featureDelPrompt(JSON.stringify({ content: 'Repo C:\\r, feature specs\\012-abc rama' })), '012-abc');
+  const trans = path.join(tmp, 'trans', 's1', 'subagents');
+  fs.mkdirSync(trans, { recursive: true });
+  fs.writeFileSync(path.join(trans, 'agent-1.jsonl'), ['{"message":{"content":"Feature: specs/001-x"}}', msg('m1', 'claude-opus-5-5')].join('\n'));
+  fs.writeFileSync(path.join(trans, 'agent-2.jsonl'), ['{"message":{"content":"Feature: specs/002-y"}}', msg('m2', 'claude-opus-5-5')].join('\n'));
+  const co = costo(tmp, '001-x', path.join(tmp, 'trans'));
+  assert.strictEqual(co.agentes, 1);
+  assert.strictEqual(co.usd, 12.2);
   fs.rmSync(tmp, { recursive: true });
   console.log('herse-board: OK');
 }
 
-module.exports = { sync, feature, veredicto, decision };
+module.exports = { sync, feature, veredicto, decision, costo };
 if (require.main === module) {
   if (process.argv[2] === '--test') test();
   else {

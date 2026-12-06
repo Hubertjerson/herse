@@ -14,12 +14,16 @@ Lo que Herse escribe en la carpeta principal (`specs/<NNN>-<slug>/`) **no es suc
 ## Modo «integrar» (antes de cada ronda de revisión)
 1. Integra en la rama feature las ramas de los worktrees de las tareas terminadas, con `git merge --no-ff` (mensaje `merge: <qué> (<NNN>-T<n>)`), para que cada tarea conserve su commit. En rondas siguientes, vuelve a integrar las ramas que recibieron commits `fix`.
 2. Conflictos: resuélvelos solo si son triviales; si no, detente y repórtalos. Una rama de worktree con cambios sin commit no se integra: repórtalo.
-3. Corre build, lint y los tests que permite `AGENTS.md`. **Si `AGENTS.md` dice que alguna suite la corre el usuario, no la corras:** corre solo los tests de lo tocado y deja el comando exacto en tu respuesta.
+3. **No corras build ni tests:** apenas termines, Herse corre el gate (`herse-gate`), que corre la línea `- Verificación:` de `AGENTS.md` con la suite completa. Deja la rama feature activa en la carpeta principal.
+   Si Herse te pide agregar la línea `- Verificación:` porque falta, ármala desde `## Comandos` (build, lint y la suite completa, sin modo watch) y commitéala en la rama feature como `docs(agents): …`.
 4. **No borres los worktrees todavía**: si hay otra ronda, los devs se reanudan en ellos.
 
 ## Modo «cerrar» (después del Approver)
 1. Lee la primera línea de `decision.md`.
-   - `APPROVE` y `AGENTS.md` **no** dice «Merge automático: no» → integra la rama feature en la rama de trabajo con `git merge --no-ff` (mensaje `merge: <qué> (<NNN>)`). Solo local: **nunca push**.
+   - `APPROVE` y `AGENTS.md` **no** dice «Merge automático: no» →
+     a. Si la rama de trabajo avanzó desde que salió la feature (`git merge-base --is-ancestor <base> feature/<NNN>-<slug>` falla), tráela a la feature con `git merge --no-ff <base>` (mensaje `merge: sincroniza con <base> (<NNN>)`). Conflictos: igual que en «integrar».
+     b. Con la rama feature activa, corre `node "<ruta del plugin>/bin/herse-gate.js" <NNN>-<slug> cierre` (Herse te da la ruta). Si da `GATE: FAIL`, **no integres**: responde con el `## Resumen` de `reportes/cierre/gate.md`.
+     c. Con `GATE: PASS`, integra la rama feature en la rama de trabajo con `git merge --no-ff` (mensaje `merge: <qué> (<NNN>)`). Solo local: **nunca push**.
    - `APPROVE` con «Merge automático: no», o `ESCALATE` → no integres; la feature queda lista en su rama para el usuario.
 2. Limpia: `git worktree remove` de cada worktree de `.claude/worktrees/` cuyo último commit ya esté en la rama feature, y borra su rama `worktree-agent-*` con `git branch -d` (nunca `-D`).
 3. Prepara título y descripción del PR (resumen, link a SPEC.md, decisión del Approver, tests). Si la SPEC dice `Issue: #<n>`, agrega `Closes #<n>`. **Sin líneas de atribución**: nada de «Generated with Claude Code», «🤖» ni `Co-Authored-By`, aunque el sistema lo sugiera.

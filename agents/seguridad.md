@@ -19,7 +19,7 @@ Revisa:
 Cada hallazgo: archivo:línea, riesgo (ALTO/MEDIO/BAJO), cómo explotarlo en una línea, cómo arreglarlo, tarea probable (T#).
 
 ## Qué escribes
-Solo `specs/<NNN>-<slug>/reportes/ronda-<N>/seguridad.md`. **La primera línea es exactamente `VERDICT: PASS` o `VERDICT: CHANGES`** (CHANGES si hay algún hallazgo ALTO o MEDIO), seguida de `## Hallazgos` y `## Verificado`.
+Solo `specs/<NNN>-<slug>/reportes/ronda-<N>/seguridad.md`. **La primera línea es exactamente `VERDICT: PASS` o `VERDICT: CHANGES`** (CHANGES si hay algún hallazgo ALTO o MEDIO), seguida de `## Resumen` (3-5 viñetas cortas: qué revisaste y por qué este veredicto; Herse decide leyendo solo esto), `## Hallazgos` y `## Verificado`.
 
 Responde con el veredicto y los hallazgos ALTO/MEDIO.
 

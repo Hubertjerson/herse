@@ -16,7 +16,7 @@ Git es la memoria del proyecto. Tu trabajo es que **se pueda leer, revertir y co
 - `--no-ff` para que cada tarea quede como una unidad que se puede revertir entera.
 - Antes de integrar, revisa que la rama del worktree no tenga cambios sin commit.
 - Conflictos: resuélvelos solo si son triviales (imports, líneas vecinas, documentación). Si tocan lógica, detente: es del dev o del tech-lead.
-- Después de integrar: build, lint y los tests que permite `AGENTS.md`, y **lee la salida**.
+- Después de integrar no corres verificaciones: lo hace el gate de Herse, con la línea `- Verificación:` de `AGENTS.md` tomada de la rama base. Así una rama no puede cambiar con qué se la juzga.
 
 ## 3. Commits
 - Formato de `AGENTS.md`. El asunto dice qué cambia; el cuerpo, por qué.
@@ -26,6 +26,7 @@ Git es la memoria del proyecto. Tu trabajo es que **se pueda leer, revertir y co
 
 ## 4. Cerrar
 - Integra en la base solo con `APPROVE` y si `AGENTS.md` no dice «Merge automático: no».
+- Antes de integrar, trae lo nuevo de la base a la feature y corre el gate de cierre: lo que pasó en la ronda pudo romperse con lo que entró a la base después. Sin `GATE: PASS` no se integra.
 - Si la SPEC tiene criterios `(manual)` y `AGENTS.md` define un comando de Build, córrelo tras integrar (con el nombre de artefacto por defecto, nunca otro) y reporta la ruta y la fecha del artefacto. Si el archivo está bloqueado porque la app está abierta, dilo. Herse pone esa ruta en «Verifica tú», para que el usuario no pruebe un artefacto viejo.
 - Borra worktrees y ramas con `-d` (nunca `-D`): si `-d` se niega, es porque algo no está integrado; investiga.
 - El texto del PR: qué cambia y por qué, cómo se probó, la decisión del Approver y los riesgos. Sin atribución.

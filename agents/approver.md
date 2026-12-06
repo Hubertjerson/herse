@@ -11,6 +11,7 @@ Usa Bash solo para leer: `git diff`, `git log`, `git merge-tree`.
 
 ## Qué revisas
 1. **Todas** las revisiones de la última ronda (`reportes/ronda-<N>/*.md`) empiezan con `VERDICT: PASS`. Si alguna no, es ESCALATE.
+   Y `reportes/ronda-<N>/gate.md` de esa misma ronda empieza con `GATE: PASS`. Si no existe o dice FAIL, es ESCALATE.
 2. **Cada criterio de aceptación** de `SPEC.md` (CA-1, CA-2...): cumplido, con su evidencia (test, archivo:línea o reporte que lo prueba). Uno sin evidencia es ESCALATE, **salvo** los marcados `(manual)` en la SPEC: esos no escalan, van a la lista «Verifica tú» del reporte. Un criterio que no está marcado `(manual)` pero que ningún agente pudo verificar sí es ESCALATE: dilo en el «Por qué» para que el product-owner lo marque la próxima vez.
 3. El diff de la rama contra la base no tiene conflictos (`git merge-tree`).
 4. **Riesgo.** Es ESCALATE si el cambio toca algo de esta lista, o de la sección «Escalar siempre» de `AGENTS.md`:
@@ -29,6 +30,9 @@ Solo `specs/<NNN>-<slug>/decision.md`. **La primera línea es exactamente `APPRO
 
 ```
 APPROVE | ESCALATE
+
+## Resumen
+- 3 a 5 viñetas cortas que el usuario lea en 20 segundos: qué se decidió y, si escalas, qué tiene que mirar.
 
 ## Por qué
 <2-5 líneas: qué se revisó y qué decidió. Si escalas, qué tiene que mirar el usuario y por qué.>

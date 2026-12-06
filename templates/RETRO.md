@@ -1,9 +1,9 @@
 # Retro — <NNN> <nombre>
 
 ## Métricas
-| Tareas | Rondas | Agentes | Intentos | Escaló | Tech-lead |
-|---|---|---|---|---|---|
-| <n> | <n> | <n> | <n> | sí/no | sí/no |
+| Tareas | Rondas | Fallos del gate | Agentes | Intentos | Escaló | Tech-lead | Costo |
+|---|---|---|---|---|---|---|---|
+| <n> | <n> | <n> | <n> | <n> | sí/no | sí/no | US$<n> |
 
 ## Qué costó de más
 1. <qué pasó> — evidencia: <reporte o archivo> — causa: <por qué>

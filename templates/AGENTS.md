@@ -12,6 +12,9 @@ Instrucciones para agentes de IA que trabajan en este repo (Herse, Codex, Cursor
 - Tests: `<...>`
 - Lint: `<...>`
 - Levantar local: `<...>`
+- Verificación: `<build>` · `<lint>` · `<suite completa de tests>`
+<!-- Verificación: lo que el gate de Herse corre, en orden, antes de cada ronda de revisión y antes de integrar. Un comando por `…`, sin modo watch ni preguntas. Se lee de esta línea en la rama base: una rama no puede cambiar con qué se la juzga. -->
+
 
 ## Estructura
 - `<carpeta>/` — <qué contiene>
@@ -32,5 +35,5 @@ Instrucciones para agentes de IA que trabajan en este repo (Herse, Codex, Cursor
 ## Reglas
 - Rama de trabajo: `<develop>`; principal: `<main>`. Nunca push directo.
 - Merge automático: <sí/no> — con «sí», una feature aprobada por el Approver se integra sola en la rama de trabajo (local, sin push).
-- No tocar: `<archivos generados, configs de prod...>`
+- No tocar: `<archivos generados, configs de prod...>` (cada ruta entre `…`; `carpeta/` cubre todo lo de adentro. El gate falla si una feature modifica o borra algo de aquí.)
 - Secretos: nunca en el código; van en `<.env / vault>`.

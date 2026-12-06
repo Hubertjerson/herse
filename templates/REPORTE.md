@@ -6,7 +6,8 @@
 |---|---|
 | Tareas | <hechas>/<total> |
 | Tests | <N pasan, M fallan> |
-| Rondas de revisión | <N> |
+| Rondas de revisión | <N> (gate: <N> fallos) |
+| Costo | US$<n> en <N> subagentes (precio de lista de la API, sin la sesión de Herse) |
 
 | Ronda | qa | reviewer | seguridad | ux-ui |
 |---|---|---|---|---|
@@ -29,7 +30,7 @@
 - ...
 
 **Retro** (solo si hubo algo que aprender):
-- Métricas: <N> tareas · <N> rondas · <N> agentes · <escaló sí/no>
+- Métricas: <N> tareas · <N> rondas · <N> fallos del gate · <N> agentes · US$<n> · <escaló sí/no>
 - Aprendí de este proyecto: <guardado en memoria>
 - Mejoras propuestas para Herse: M-1 <una línea> (detalle en RETRO.md) · responde «aplica la M-1» para aplicarla
 - Mejoras anteriores: <M-x ayudó / no se nota / empeoró>

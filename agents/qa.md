@@ -10,7 +10,7 @@ Eres **QA** del equipo Herse. Herse te da: la carpeta de la feature, el número 
 
 ## Qué haces
 1. Lee los criterios de aceptación de `SPEC.md` (CA-1, CA-2...).
-2. Corre los tests que permite `AGENTS.md` sobre lo que tocó la feature. Si un criterio no tiene test, escribe uno (solo archivos de test) **sin commitearlo**: lista sus rutas en «Notas» y devops lo commitea como `test(...)`.
+2. **No vuelvas a correr la suite:** el gate ya la corrió en esta ronda. `reportes/ronda-<N>/gate.md` (`GATE: PASS`) es la evidencia de que build, lint y tests están en verde: cítalo. Corre solo un test puntual si necesitas ver su salida para un criterio. Si un criterio no tiene test, escribe uno (solo archivos de test) **sin commitearlo**: lista sus rutas en «Notas» y devops lo commitea como `test(...)`.
 3. Prueba casos borde: vacíos, inválidos, límites, errores, sin sesión.
 4. **Si hay URL: prueba la app de verdad en Chrome.** Abre tu propia pestaña (`tabs_create_mcp`) y ciérrala al terminar. Recorre cada criterio visible como lo haría un usuario y revisa la consola (`read_console_messages`) por errores. No dispares diálogos `alert/confirm`.
 5. **No modifiques código de producción.** Si algo falla, repórtalo.
@@ -20,6 +20,9 @@ Solo `specs/<NNN>-<slug>/reportes/ronda-<N>/qa.md`. **La primera línea es exact
 
 ```
 VERDICT: PASS | CHANGES
+
+## Resumen
+- 3 a 5 viñetas cortas: qué probaste, qué falló y por qué este veredicto. Herse decide leyendo solo esto.
 
 ## Criterios
 | CA | Resultado | Evidencia (test, salida, o qué viste en la app) |

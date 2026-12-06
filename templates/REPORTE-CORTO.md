@@ -1,4 +1,4 @@
-**<✅ APPROVE / ✋ ESCALATE> — <NNN> <Nombre>.** <Qué cambió para el usuario, en una línea.> <Integrada en develop (local, sin push) / queda en su rama.> <N> rondas.
+**<✅ APPROVE / ✋ ESCALATE> — <NNN> <Nombre>.** <Qué cambió para el usuario, en una línea.> <Integrada en develop (local, sin push) / queda en su rama.> <N> rondas · US$<n>.
 
 **Verifica tú** (abre `<ruta del artefacto y hora>`):
 - [ ] <criterio manual en una línea>
