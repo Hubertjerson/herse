@@ -1,15 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <linearGradient id="rocio" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#7DD3FC"/>
-      <stop offset="1" stop-color="#2563EB"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2B59D9"/>
+      <stop offset="1" stop-color="#1A3A99"/>
     </linearGradient>
   </defs>
-  <rect width="1024" height="1024" rx="224" fill="#0B1220"/>
-  <path d="M512 140 C512 140 244 468 244 642 A268 268 0 0 0 780 642 C780 468 512 140 512 140 Z" fill="url(#rocio)"/>
-  <g fill="#0B1220">
-    <rect x="404" y="508" width="64" height="268" rx="12"/>
-    <rect x="556" y="508" width="64" height="268" rx="12"/>
-    <rect x="404" y="612" width="216" height="60" rx="12"/>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <g fill="#F5F0E6">
+    <rect x="224" y="224" width="576" height="104"/>
+    <rect x="224" y="696" width="576" height="104"/>
+    <rect x="280" y="360" width="104" height="304"/>
+    <rect x="640" y="360" width="104" height="304"/>
   </g>
+  <rect x="416" y="460" width="192" height="104" fill="#E8A838"/>
 </svg>

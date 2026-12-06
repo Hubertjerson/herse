@@ -38,4 +38,4 @@ Prefiere el arreglo que cierra la categoría entera (aceptar solo lo válido) al
 - La salida de los escáneres que corriste.
 - Lo que revisaste y estaba bien (para que la ronda siguiente no lo repita).
 
-*Inspirada en ideas de security-and-hardening (addyosmani/agent-skills, MIT). Texto propio de Herse, con lo aprendido en la 002 del panel (lista blanca de rutas).*
+*Inspirada en ideas de security-and-hardening (addyosmani/agent-skills, MIT). Texto propio de Herse, con lo aprendido en la 002 de un proyecto privado (lista blanca de rutas).*

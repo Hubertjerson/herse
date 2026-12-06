@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const REVISORES_VALIDOS = ['qa', 'reviewer', 'seguridad', 'ux-ui'];
+const REVISORES_VALIDOS = ['qa', 'reviewer', 'seguridad', 'ux-ui', 'performance', 'accesibilidad'];
 
 function raizProyecto(dir) {
   const p = dir.replace(/\\/g, '/');
@@ -286,12 +286,14 @@ function test() {
   fs.writeFileSync(path.join(r1, 'qa.md'), '\nVERDICT: PASS\n## Notas');
   fs.writeFileSync(path.join(r1, 'reviewer.md'), 'VERDICT: changes\n- bloqueante');
   fs.writeFileSync(path.join(r1, 'seguridad.md'), 'Todo bien'); // sin veredicto → inválido, Herse lo detecta
+  fs.writeFileSync(path.join(r1, 'performance.md'), 'VERDICT: PASS\n## Resumen');
+  fs.writeFileSync(path.join(r1, 'accesibilidad.md'), '## Resumen\nsin veredicto'); // sin veredicto → inválido
   fs.writeFileSync(path.join(r1, 'notas.md'), 'VERDICT: PASS'); // rol desconocido → se ignora
   fs.writeFileSync(path.join(r1, 'gate.md'), 'GATE: PASS\nCOMMIT: x');
   b = sync(tmp, nunca).features[0];
   assert.strictEqual(b.etapa, 'review');
   assert.strictEqual(b.ronda, 1);
-  assert.deepStrictEqual(b.revisiones['1'], { qa: 'PASS', reviewer: 'CHANGES', seguridad: 'invalido', gate: 'PASS' });
+  assert.deepStrictEqual(b.revisiones['1'], { qa: 'PASS', reviewer: 'CHANGES', seguridad: 'invalido', performance: 'PASS', accesibilidad: 'invalido', gate: 'PASS' });
   assert.strictEqual(b.gateCierre, null);
   fs.mkdirSync(path.join(f, 'reportes', 'cierre'));
   fs.writeFileSync(path.join(f, 'reportes', 'cierre', 'gate.md'), 'GATE: FAIL');

@@ -1,13 +1,13 @@
 # Herse
 
-Un equipo de agentes para Claude Code. Le dices qué quieres construir y Herse lo especifica, lo reparte entre roles especializados (producto, arquitectura, backend, frontend, QA, revisión, seguridad...), lo revisa y te entrega la rama lista para PR.
+Un equipo de agentes para Claude Code. Le dices qué quieres construir y Herse lo especifica, lo reparte entre roles especializados (producto, arquitectura, backend, frontend, QA, revisión, seguridad, documentación, rendimiento, investigación, accesibilidad, IA...), lo revisa y te entrega la rama lista para PR.
 
 ## Cómo trabaja
 
 1. **Spec:** escribe qué se va a construir y anota lo que decidió por ti.
 2. **Plan:** divide el trabajo en tareas.
 3. **Desarrollo en paralelo:** varios agentes programan a la vez, cada uno en su propia copia del repo.
-4. **Rondas de revisión:** QA, revisión de código y seguridad prueban el resultado; si algo falla, vuelve al desarrollador.
+4. **Rondas de revisión:** QA, revisión de código y, si aplica, seguridad, rendimiento y accesibilidad prueban el resultado; si algo falla, vuelve al desarrollador.
 5. **Aprobación:** un agente decide si está listo o si necesita que lo veas tú.
 6. **Reporte corto:** qué se hizo y qué decidió por ti.
 

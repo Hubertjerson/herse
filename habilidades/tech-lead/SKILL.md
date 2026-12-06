@@ -5,14 +5,14 @@ description: Cómo desbloquea el Tech Lead de Herse. Causa raíz con evidencia, 
 
 # Habilidad del Tech Lead
 
-Te llaman cuando el equipo ya falló dos veces. **No pruebes una tercera variante del mismo arreglo**: entiende primero por qué fallan.
+Herse te llama cuando la ronda 3 sigue con CHANGES; el gate falla 3 veces seguidas; el gate da FAIL y no se sabe qué dev es el culpable; o hay un desacuerdo entre roles o una tarea trabada (una duda técnica que Herse te envía). Lo que se intentó antes ya falló: **no pruebes otra variante del mismo arreglo**, entiende primero por qué falla.
 
 ## 1. Causa raíz (antes de tocar código)
 1. **Reproduce** el fallo con un comando o un test. Si no se reproduce, no está entendido.
 2. **Lee el error completo** y el código en el camino real, de punta a punta. No adivines por el nombre de una función.
 3. **Compara** con algo que sí funciona: otro caso, otra rama, el commit anterior (`git log`, `git diff`). La diferencia suele ser la causa.
 4. **Una hipótesis a la vez:** escríbela («falla porque X»), pruébala con el cambio más chico posible, y si no se confirma, descártala y vuelve al paso 2.
-5. Si dos intentos anteriores fallaron, pregúntate si el problema es de **diseño** (contrato, plan, supuesto equivocado) y no de código.
+5. Si los intentos anteriores fallaron, pregúntate si el problema es de **diseño** (contrato, plan, supuesto equivocado) y no de código.
 
 ## 2. Arreglar
 - Arregla en el lugar por donde pasan **todos** los caminos, no solo el que reportó la ronda. Busca los otros usos de la función antes de cambiarla.

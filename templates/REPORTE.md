@@ -9,9 +9,9 @@
 | Rondas de revisión | <N> (gate: <N> fallos) |
 | Costo | US$<n> en <N> subagentes (precio de lista de la API, sin la sesión de Herse) |
 
-| Ronda | qa | reviewer | seguridad | ux-ui |
-|---|---|---|---|---|
-| 1 | PASS / CHANGES | ... | ... / — | ... / — |
+| Ronda | qa | reviewer | seguridad | ux-ui | performance | accesibilidad |
+|---|---|---|---|---|---|---|
+| 1 | PASS / CHANGES | ... | ... / — | ... / — | ... / — | ... / — |
 
 **Decisión del Approver:** <APPROVE / ESCALATE> — <el «Por qué» de decision.md en 1-3 líneas. Si escala: qué tienes que mirar tú.>
 
