@@ -322,7 +322,7 @@ function test() {
   console.log('herse-board: OK');
 }
 
-module.exports = { sync, feature, veredicto, decision, costo, preparar };
+module.exports = { sync, feature, veredicto, decision, costo, preparar, raizProyecto };
 if (require.main === module) {
   if (process.argv[2] === '--test') test();
   else {
