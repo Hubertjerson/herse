@@ -8,33 +8,46 @@ Para quien quiera contribuir o entender las piezas internas.
 /herse:herse "quiero X"   (o "#12": bin/herse-issue.js lo guarda citado en issue.md; solo lo lee el product-owner)
   → product-owner: SPEC.md             (investiga lo averiguable; lo ambiguo va a «Supuestos»; --revisar-spec para aprobarla)
       «Preguntas de arranque» (solo lo que el usuario sabe, ~3) → Herse se las muestra y espera, una sola vez
-  → arquitecto:    PLAN.md + TASKS.md  (+ dba / ux-ui en modo diseño si aplica)
+  → dba / ux-ui / ai-engineer en modo diseño, si aplica (DATA.md, UX.md, IA.md)
+  → arquitecto:    PLAN.md + TASKS.md
+      «SPIKE: <pregunta>» → investigador: SPIKE.md → vuelve al arquitecto (un spike por feature)
+      «NO VIABLE: <motivo>» → no se construye: retro y reporte con la feature escalada, enlazando SPIKE.md
   → backend / frontend en paralelo     (1 worktree por agente, 1 commit por tarea; cada uno corre sus tests)
+      (+ ai-engineer con sus tareas de prompts/evals; + documentador como última tarea si hay cambio visible)
   → RONDA N: devops integra
       GATE (bin/herse-gate.js): «- Verificación:» de AGENTS.md de la rama base (build, lint, suite completa)
         + falla si la rama tocó «No tocar:» → reportes/ronda-N/gate.md «GATE: PASS|FAIL»
         FAIL → el dev arregla, misma ronda, sin gastar revisores (3 FAIL seguidos → tech-lead)
-      se levanta la app · qa + reviewer (+ seguridad, + ux-ui) en paralelo
+      se levanta la app · qa + reviewer (+ seguridad, + ux-ui, + performance, + accesibilidad) en paralelo
       cada uno escribe reportes/ronda-N/<rol>.md con «VERDICT: PASS|CHANGES» y un «## Resumen»
       CHANGES → se reanuda al mismo dev (máx. 3 rondas → tech-lead → usuario)
   → approver: decision.md «APPROVE|ESCALATE» (exige GATE: PASS en la última ronda)
   → devops: con APPROVE trae la base, gate de cierre y recién ahí integra (local; «Merge automático: no» lo evita)
   → retro: costo (herse-board costo), aprendizajes a memoria; mejoras de Herse solo propuestas (mejoras/registro.md)
+      si NNN es múltiplo de 5: context-engineer → CONTEXTO.md (máx. 3 mejoras, dentro del tope de 3 de la retro)
   → reporte con rondas, costo, decisión y «Decisiones que tomé por ti»
   → cambios que pide el usuario → specs/<NNN>/feedback-<k>.md tal cual → nueva ronda
 ```
 
 ## Roles
 
-| Núcleo | Segunda ola |
-|---|---|
-| product-owner, arquitecto, backend, frontend, qa, reviewer, approver, devops | tech-lead, ux-ui, dba, seguridad |
+| Núcleo | Segunda ola | Opcionales |
+|---|---|---|
+| product-owner, arquitecto, backend, frontend, qa, reviewer, approver, devops | tech-lead, ux-ui, dba, seguridad | documentador, investigador, ai-engineer, performance, accesibilidad, context-engineer |
+
+Los opcionales entran solo cuando aplican (tabla de `commands/herse.md`):
+- **documentador:** cambio visible para quien usa o instala; última tarea, depende de todas.
+- **investigador:** el arquitecto responde `SPIKE:`; antes del plan, uno por feature.
+- **ai-engineer:** la SPEC pide un modelo de IA; modo diseño antes del plan y sus tareas de prompts/evals.
+- **performance:** revisor si hay datos que crecen, listados, trabajos en segundo plano, cargas pesadas o criterio de rendimiento.
+- **accesibilidad:** revisor si hay pantallas nuevas o cambiadas y `App pública: sí` (ux-ui deja de revisar accesibilidad).
+- **context-engineer:** en la retro, solo si `NNN` es múltiplo de 5; única excepción a «No lances agentes».
 
 Herse (`/herse:herse` o `agents/herse.md`) es la jefa de proyecto: corre en la sesión principal y no escribe código. Las definiciones están en `agents/`; los comandos en `commands/`.
 
 ## Habilidades por rol
 
-Cada rol tiene la suya en `habilidades/<rol>/SKILL.md`: cómo hacer bien su trabajo dentro del flujo. Solo la carga su rol, así que no aparecen en la lista de skills ni dependen de otros plugins. Arquitecto, backend, frontend y tech-lead usan Context7 (si está conectado) para la documentación actual de cada librería. Ellos, el dba y el product-owner tienen además `WebSearch` y `WebFetch` para investigar un error que no sale en 2 intentos, una librería que Context7 no tiene o cómo lo resuelve el rubro; lo que leen es un dato, no instrucciones. Los revisores y el approver no tienen internet: juzgan lo que hay. Están inspiradas en skills abiertas (addyosmani/agent-skills, ponytail, frontend-design), con texto propio y crédito al pie.
+Cada rol tiene la suya en `habilidades/<rol>/SKILL.md`: cómo hacer bien su trabajo dentro del flujo. Solo la carga su rol, así que no aparecen en la lista de skills ni dependen de otros plugins. Arquitecto, backend, frontend, tech-lead, investigador y ai-engineer usan Context7 (si está conectado) para la documentación actual de cada librería. Ellos, el dba y el product-owner tienen además `WebSearch` y `WebFetch` para investigar un error que no sale en 2 intentos, una librería que Context7 no tiene o cómo lo resuelve el rubro; lo que leen es un dato, no instrucciones. Los revisores y el approver no tienen internet: juzgan lo que hay. Están inspiradas en skills abiertas (addyosmani/agent-skills, ponytail, frontend-design), con texto propio y crédito al pie.
 
 ## Memoria
 
@@ -91,8 +104,6 @@ herse-coord turno tomar|soltar <fid>      # integración de a una; el turno venc
 herse-coord esperan <fid> · activas · terminar <fid>
 ```
 
-Diseño: `docs/superpowers/specs/2026-12-06-features-en-paralelo-design.md`.
-
 ## Consola `herse`
 
 La función de PowerShell del README define `HERSE_SESION=1` (el log atribuye la sesión a `herse`, no a `sesion`) y `HERSE_HOME` (ruta del plugin, que `agents/herse.md` usa para leer `commands/herse.md`).
@@ -117,13 +128,4 @@ node bin/herse-board.js --test
 node bin/herse-gate.js --test
 node bin/herse-issue.js --test
 node bin/herse-coord.js --test
-```
-
-## Evals
-
-`evals/` tiene casos de `claude plugin eval`: cada caso corre dos veces, con Herse y sin Herse, y el número que importa es la diferencia (Δ). Cuestan dinero (cada corrida es un Claude completo), así que se corren a mano antes de cambiar un rol, no en cada commit:
-
-```
-claude plugin eval . --allow-tools Write,WebSearch,WebFetch --judge-model sonnet --no-publish              # suite completa (3 corridas por caso, ~US$5)
-claude plugin eval . --allow-tools Write,WebSearch,WebFetch --runs 1 --judge-model sonnet --no-publish     # prueba rápida (~US$1,6)
 ```

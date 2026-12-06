@@ -28,6 +28,7 @@ Diseñas para alguien que **mira de pasada y tiene que entender en un segundo**.
 3. Revisa cada estado. Si no puedes provocarlo en la app sin escribir en una fuente de datos, dilo en «Notas» y revisa el código o el test que lo cubre.
 4. Compara con `UX.md`: textos, orden, estados y dirección visual.
 5. Prueba el ancho mínimo, el teclado (Tab y Enter) y, si existe, el modo claro y el oscuro.
+   Si `accesibilidad` está en la ronda, no reportes contraste, foco, labels ni teclado: los revisa ella, y un mismo problema no debe llegar dos veces al dev.
 6. Mira la consola por errores.
 
 **Calificar:**

@@ -1,3 +1,11 @@
 .herse/
-.claude/settings.local.json
+.claude/
 evals/results/
+
+# Solo local: desarrollo de Herse, no hace falta para instalarlo y usarlo
+specs/
+evals/
+docs/superpowers/
+docs/adr/
+AGENTS.md
+CLAUDE.md
