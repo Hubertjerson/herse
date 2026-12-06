@@ -18,7 +18,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, execSync } = require('child_process');
 const { raizProyecto } = require('./herse-board.js');
 
 const LOCK_VENCE_MS = 3 * 60 * 60 * 1000; // si no se puede saber qué consolas viven
@@ -135,7 +135,7 @@ function terminar(raiz, fid) {
 
 function consolasVivas() {
   try {
-    const out = execFileSync('claude', ['agents', '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000, shell: process.platform === 'win32' });
+    const out = execSync('claude agents --json', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 });
     return JSON.parse(out).map((s) => s.name).filter(Boolean);
   } catch { return null; }
 }
