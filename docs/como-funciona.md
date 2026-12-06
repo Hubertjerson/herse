@@ -73,6 +73,10 @@ Definidos en `hooks/hooks.json`:
 | SubagentStop | log + `herse-board sync` |
 | Stop | log + `herse-board sync` + `herse-mem verificar` (no deja terminar si hay tareas hechas sin resumen en memoria) |
 
+## Worktrees de los agentes
+
+Claude Code crea el worktree de cada subagente desde `origin/<rama por defecto>` si el repo tiene remoto (`worktree.baseRef: "fresh"`). Herse necesita que partan de la rama de la feature, así que `herse-board preparar` deja `worktree.baseRef: "head"` en `.claude/settings.json` del proyecto (probado el 2026-12-06: con `fresh` el subagente no veía el último commit de la feature; con `head`, sí).
+
 ## Consola `herse`
 
 La función de PowerShell del README define `HERSE_SESION=1` (el log atribuye la sesión a `herse`, no a `sesion`) y `HERSE_HOME` (ruta del plugin, que `agents/herse.md` usa para leer `commands/herse.md`).

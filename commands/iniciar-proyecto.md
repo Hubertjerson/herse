@@ -9,5 +9,6 @@ Prepara el repo actual para Herse:
 3. Si no existe `CLAUDE.md`, créalo con una sola línea: `@AGENTS.md`. Si existe, añade esa línea al final.
 4. Crea `specs/` y `docs/adr/` (con un `.gitkeep`).
 5. Añade `.herse/` a `.gitignore`.
+6. Corre `node "${CLAUDE_PLUGIN_ROOT}/bin/herse-board.js" preparar` (los worktrees de los agentes parten de la rama actual, no de `origin`).
 
 No hagas commit. Muestra al usuario un resumen de lo creado.

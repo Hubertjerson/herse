@@ -200,6 +200,21 @@ function costo(raiz, fid, dir = dirTranscripts(raiz)) {
   return total;
 }
 
+// Los worktrees de los subagentes deben partir de la rama actual (la de la feature), no de
+// origin/<rama por defecto>, que es lo que hace Claude Code por defecto en repos con remoto.
+// Devuelve true si tuvo que escribir .claude/settings.json.
+function preparar(raiz) {
+  const f = path.join(raiz, '.claude', 'settings.json');
+  const actual = leer(f);
+  let cfg = {};
+  if (actual) { try { cfg = JSON.parse(actual); } catch { throw new Error(`${f} no es JSON válido; arréglalo a mano`); } }
+  if (cfg.worktree && cfg.worktree.baseRef === 'head') return false;
+  cfg.worktree = { ...(cfg.worktree || {}), baseRef: 'head' };
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify(cfg, null, 2) + '\n');
+  return true;
+}
+
 function main(argv) {
   const [cmd, ...a] = argv;
   if (cmd === 'sync') {
@@ -225,10 +240,14 @@ function main(argv) {
     sync(raiz);
     console.log(`${a[0]}: US$${c.usd.toFixed(2)} en ${c.agentes} subagentes (precio de lista de la API; sin la sesión de Herse)` +
       (c.sinPrecio ? ` · ${c.sinPrecio} mensajes de un modelo sin precio en la tabla` : ''));
+  } else if (cmd === 'preparar') {
+    console.log(preparar(raiz)
+      ? 'preparado: .claude/settings.json con worktree.baseRef = head (commitéalo)'
+      : 'ya estaba preparado');
   } else if (cmd === 'ver') {
     console.log(leer(rutaBoard(raiz)) || '{}');
   } else {
-    console.log('uso: herse-board sync | agente <feature> <T#> <agentId> | costo <feature> | ver');
+    console.log('uso: herse-board sync | agente <feature> <T#> <agentId> | costo <feature> | preparar | ver');
     process.exitCode = 1;
   }
 }
@@ -292,11 +311,18 @@ function test() {
   const co = costo(tmp, '001-x', path.join(tmp, 'trans'));
   assert.strictEqual(co.agentes, 1);
   assert.strictEqual(co.usd, 12.2);
+  // preparar: agrega baseRef sin perder lo que ya había, y la segunda vez no toca nada
+  fs.mkdirSync(path.join(tmp, '.claude'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, '.claude', 'settings.json'), '{"permissions":{"allow":["Bash(ls)"]}}');
+  assert.strictEqual(preparar(tmp), true);
+  const cfg = JSON.parse(leer(path.join(tmp, '.claude', 'settings.json')));
+  assert.deepStrictEqual(cfg, { permissions: { allow: ['Bash(ls)'] }, worktree: { baseRef: 'head' } });
+  assert.strictEqual(preparar(tmp), false);
   fs.rmSync(tmp, { recursive: true });
   console.log('herse-board: OK');
 }
 
-module.exports = { sync, feature, veredicto, decision, costo };
+module.exports = { sync, feature, veredicto, decision, costo, preparar };
 if (require.main === module) {
   if (process.argv[2] === '--test') test();
   else {
