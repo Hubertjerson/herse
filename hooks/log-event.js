@@ -5,7 +5,11 @@
 const fs = require('fs');
 const path = require('path');
 
-const OTEL = { PostToolUse: 'execute_tool', SubagentStop: 'invoke_agent', UserPromptSubmit: 'user_prompt', Stop: 'turn_end' };
+// PostToolUseFailure: Claude Code no dispara PostToolUse cuando una herramienta falla; sin este evento los errores no existían en el log.
+const OTEL = { PostToolUse: 'execute_tool', PostToolUseFailure: 'execute_tool', SubagentStop: 'invoke_agent', UserPromptSubmit: 'user_prompt', Stop: 'turn_end' };
+
+// Del error guardamos solo la primera línea, corta: basta para saber qué falló sin copiar salidas largas.
+const errorCorto = (e) => (e ? String(e).trim().split(/\r?\n/)[0].slice(0, 160) : undefined);
 
 // No guardamos contenidos (pueden tener secretos o código de la empresa): solo un resumen corto.
 function resumen(input = {}) {
@@ -30,7 +34,9 @@ function toEvent(h, now = new Date(), herse = true) {
     agent: (h.agent_type === 'herse:herse' ? 'herse' : h.agent_type) || h.subagent_type || (herse ? 'herse' : 'sesion'),
     tool: h.tool_name,
     target: resumen(h.tool_input),
-    ok: h.tool_response && h.tool_response.is_error ? false : undefined,
+    ok: h.hook_event_name === 'PostToolUseFailure' || (h.tool_response && h.tool_response.is_error) ? false : undefined,
+    error: h.hook_event_name === 'PostToolUseFailure' ? errorCorto(h.error) || 'error' : undefined,
+    interrumpido: h.is_interrupt || undefined,
   };
 }
 
@@ -67,6 +73,14 @@ if (require.main === module) {
     assert.strictEqual(e.target, 'a.ts');
     assert.ok(!JSON.stringify(e).includes('SECRETO'), 'no debe guardar contenidos');
     assert.strictEqual(toEvent({ hook_event_name: 'SubagentStop' }).event, 'invoke_agent');
+    const f = toEvent({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', tool_input: { command: 'npm test' },
+      error: 'Exit code 1\n' + 'salida larga '.repeat(100), is_interrupt: false });
+    assert.strictEqual(f.event, 'execute_tool');
+    assert.strictEqual(f.ok, false);
+    assert.strictEqual(f.error, 'Exit code 1');
+    assert.strictEqual(f.interrumpido, undefined);
+    assert.strictEqual(toEvent({ hook_event_name: 'PostToolUse', tool_name: 'Edit' }).ok, undefined);
+    assert.ok(errorCorto('x'.repeat(500)).length === 160);
     assert.strictEqual(resumen({ command: 'x'.repeat(500) }).length, 200);
     assert.strictEqual(raizProyecto('C:\\r\\Demo\\.claude\\worktrees\\agent-1'), 'C:/r/Demo');
     assert.strictEqual(raizProyecto('C:/r/Demo'), 'C:/r/Demo');

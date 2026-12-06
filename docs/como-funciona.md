@@ -5,17 +5,22 @@ Para quien quiera contribuir o entender las piezas internas.
 ## Flujo
 
 ```
-/herse:herse "quiero X"
+/herse:herse "quiero X"   (o "#12": bin/herse-issue.js lo guarda citado en issue.md; solo lo lee el product-owner)
   → product-owner: SPEC.md             (lo ambiguo va a «Supuestos»; --revisar-spec para aprobarla)
   → arquitecto:    PLAN.md + TASKS.md  (+ dba / ux-ui en modo diseño si aplica)
-  → backend / frontend en paralelo     (1 worktree por agente, 1 commit por tarea)
-  → RONDA N: devops integra · se levanta la app · qa + reviewer (+ seguridad, + ux-ui) en paralelo
-      cada uno escribe reportes/ronda-N/<rol>.md con «VERDICT: PASS|CHANGES»
+  → backend / frontend en paralelo     (1 worktree por agente, 1 commit por tarea; cada uno corre sus tests)
+  → RONDA N: devops integra
+      GATE (bin/herse-gate.js): «- Verificación:» de AGENTS.md de la rama base (build, lint, suite completa)
+        + falla si la rama tocó «No tocar:» → reportes/ronda-N/gate.md «GATE: PASS|FAIL»
+        FAIL → el dev arregla, misma ronda, sin gastar revisores (3 FAIL seguidos → tech-lead)
+      se levanta la app · qa + reviewer (+ seguridad, + ux-ui) en paralelo
+      cada uno escribe reportes/ronda-N/<rol>.md con «VERDICT: PASS|CHANGES» y un «## Resumen»
       CHANGES → se reanuda al mismo dev (máx. 3 rondas → tech-lead → usuario)
-  → approver: decision.md «APPROVE|ESCALATE»
-  → devops: con APPROVE integra en la rama de trabajo (local; «Merge automático: no» en AGENTS.md lo evita)
-  → retro: aprendizajes a memoria; mejoras de Herse solo propuestas (mejoras/registro.md)
-  → reporte con rondas, decisión y «Decisiones que tomé por ti»
+  → approver: decision.md «APPROVE|ESCALATE» (exige GATE: PASS en la última ronda)
+  → devops: con APPROVE trae la base, gate de cierre y recién ahí integra (local; «Merge automático: no» lo evita)
+  → retro: costo (herse-board costo), aprendizajes a memoria; mejoras de Herse solo propuestas (mejoras/registro.md)
+  → reporte con rondas, costo, decisión y «Decisiones que tomé por ti»
+  → cambios que pide el usuario → specs/<NNN>/feedback-<k>.md tal cual → nueva ronda
 ```
 
 ## Roles
@@ -42,7 +47,9 @@ Cada rol tiene la suya en `habilidades/<rol>/SKILL.md`: cómo hacer bien su trab
 | Log de lo que hicieron los agentes (`herse`, `herse:<rol>`; otra sesión de Claude en el repo queda como `sesion`) | `.herse/events.jsonl` | no |
 | Historial completo de cada sesión | `~/.claude/projects/...` (Claude Code; la DB anota la ruta en cada compactación) | no |
 
-Los agentes no cargan la memoria, la consultan: al iniciar o tras compactar, un hook inyecta un índice de ~200 tokens (feature activa + últimas 5 memorias). El detalle se pide con `herse-mem buscar`. Cada memoria tiene un máximo de 500 caracteres.
+Los agentes no cargan la memoria, la consultan: al iniciar o tras compactar, un hook inyecta un índice de ~200 tokens (feature activa + últimas 5 memorias). Al arrancar cada rol de Herse, otro hook (`SubagentStart`) le pasa los aprendizajes del proyecto y las decisiones de la feature activa (~270 tokens): Claude Code no le da a ese hook el texto de la tarea, así que no hay búsqueda por similitud. El detalle se pide con `herse-mem buscar`. Cada memoria tiene un máximo de 500 caracteres.
+
+**De qué proyecto es cada memoria:** del primer commit del repo (`git:<hash>`), no de su ruta. Mover o renombrar la carpeta, o clonarla en otra PC, conserva la memoria. Un repo sin commits usa la ruta hasta su primer commit, y entonces se migra solo. Las memorias guardadas con la ruta (versiones anteriores) se pasan al id la próxima vez que Herse corre en esa carpeta. Si la moviste antes de actualizar: `herse-mem mover <ruta-vieja>`.
 
 ```
 node bin/herse-mem.js guardar --tipo decision --feature 003-login "JWT de 15 min + refresh en cookie httpOnly"
@@ -60,6 +67,8 @@ Definidos en `hooks/hooks.json`:
 | SessionStart | `herse-mem contexto`: inyecta el índice de memoria |
 | PreCompact | `herse-mem compactacion`: anota la ruta del transcript |
 | UserPromptSubmit, PostToolUse | `hooks/log-event.js`: agrega una línea a `.herse/events.jsonl` |
+| PostToolUseFailure | lo mismo con `ok:false`, `error` (primera línea, máx. 160 caracteres) e `interrumpido` si lo cortó el usuario |
+| SubagentStart | `herse-mem subagente`: memoria del proyecto para cada rol de Herse |
 | SubagentStop | log + `herse-board sync` |
 | Stop | log + `herse-board sync` + `herse-mem verificar` (no deja terminar si hay tareas hechas sin resumen en memoria) |
 
@@ -70,6 +79,8 @@ La función de PowerShell del README define `HERSE_SESION=1` (el log atribuye la
 ## Tokens por proyecto
 
 Claude Code guarda los transcripts por carpeta, y Herse Panel calcula tokens y costo de cada proyecto a partir de ellos: lanza Herse desde la carpeta del proyecto, no desde la de Herse.
+
+`herse-board costo <feature>` suma los transcripts de los subagentes cuyo prompt empieza con `Feature: specs/<feature>` y los valora a precio de lista de la API (tabla `PRECIOS` en `bin/herse-board.js`). Lo guarda en `board.json` (`costos`). No incluye la sesión de Herse. El formato del transcript no está documentado y Claude Code borra los viejos, por eso Herse lo corre en la retro de cada feature.
 
 ## Desarrollo local
 
@@ -82,4 +93,15 @@ Claude Code guarda los transcripts por carpeta, y Herse Panel calcula tokens y c
 node hooks/log-event.js --test
 node bin/herse-mem.js --test
 node bin/herse-board.js --test
+node bin/herse-gate.js --test
+node bin/herse-issue.js --test
+```
+
+## Evals
+
+`evals/` tiene casos de `claude plugin eval`: cada caso corre dos veces, con Herse y sin Herse, y el número que importa es la diferencia (Δ). Cuestan dinero (cada corrida es un Claude completo), así que se corren a mano antes de cambiar un rol, no en cada commit:
+
+```
+claude plugin eval . --judge-model sonnet --no-publish              # suite completa (3 corridas por caso)
+claude plugin eval . --runs 1 --judge-model sonnet --no-publish     # prueba rápida
 ```
