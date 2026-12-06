@@ -102,6 +102,6 @@ node bin/herse-issue.js --test
 `evals/` tiene casos de `claude plugin eval`: cada caso corre dos veces, con Herse y sin Herse, y el número que importa es la diferencia (Δ). Cuestan dinero (cada corrida es un Claude completo), así que se corren a mano antes de cambiar un rol, no en cada commit:
 
 ```
-claude plugin eval . --judge-model sonnet --no-publish              # suite completa (3 corridas por caso)
-claude plugin eval . --runs 1 --judge-model sonnet --no-publish     # prueba rápida
+claude plugin eval . --allow-tools Write --judge-model sonnet --no-publish              # suite completa (3 corridas por caso, ~US$3,5)
+claude plugin eval . --allow-tools Write --runs 1 --judge-model sonnet --no-publish     # prueba rápida (~US$1,2)
 ```
