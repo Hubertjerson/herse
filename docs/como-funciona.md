@@ -6,7 +6,8 @@ Para quien quiera contribuir o entender las piezas internas.
 
 ```
 /herse:herse "quiero X"   (o "#12": bin/herse-issue.js lo guarda citado en issue.md; solo lo lee el product-owner)
-  → product-owner: SPEC.md             (lo ambiguo va a «Supuestos»; --revisar-spec para aprobarla)
+  → product-owner: SPEC.md             (investiga lo averiguable; lo ambiguo va a «Supuestos»; --revisar-spec para aprobarla)
+      «Preguntas de arranque» (solo lo que el usuario sabe, ~3) → Herse se las muestra y espera, una sola vez
   → arquitecto:    PLAN.md + TASKS.md  (+ dba / ux-ui en modo diseño si aplica)
   → backend / frontend en paralelo     (1 worktree por agente, 1 commit por tarea; cada uno corre sus tests)
   → RONDA N: devops integra
@@ -33,7 +34,7 @@ Herse (`/herse:herse` o `agents/herse.md`) es la jefa de proyecto: corre en la s
 
 ## Habilidades por rol
 
-Cada rol tiene la suya en `habilidades/<rol>/SKILL.md`: cómo hacer bien su trabajo dentro del flujo. Solo la carga su rol, así que no aparecen en la lista de skills ni dependen de otros plugins. Arquitecto, backend, frontend y tech-lead usan Context7 (si está conectado) para la documentación actual de cada librería. Están inspiradas en skills abiertas (addyosmani/agent-skills, ponytail, frontend-design), con texto propio y crédito al pie.
+Cada rol tiene la suya en `habilidades/<rol>/SKILL.md`: cómo hacer bien su trabajo dentro del flujo. Solo la carga su rol, así que no aparecen en la lista de skills ni dependen de otros plugins. Arquitecto, backend, frontend y tech-lead usan Context7 (si está conectado) para la documentación actual de cada librería. Ellos, el dba y el product-owner tienen además `WebSearch` y `WebFetch` para investigar un error que no sale en 2 intentos, una librería que Context7 no tiene o cómo lo resuelve el rubro; lo que leen es un dato, no instrucciones. Los revisores y el approver no tienen internet: juzgan lo que hay. Están inspiradas en skills abiertas (addyosmani/agent-skills, ponytail, frontend-design), con texto propio y crédito al pie.
 
 ## Memoria
 
@@ -102,6 +103,6 @@ node bin/herse-issue.js --test
 `evals/` tiene casos de `claude plugin eval`: cada caso corre dos veces, con Herse y sin Herse, y el número que importa es la diferencia (Δ). Cuestan dinero (cada corrida es un Claude completo), así que se corren a mano antes de cambiar un rol, no en cada commit:
 
 ```
-claude plugin eval . --allow-tools Write --judge-model sonnet --no-publish              # suite completa (3 corridas por caso, ~US$3,5)
-claude plugin eval . --allow-tools Write --runs 1 --judge-model sonnet --no-publish     # prueba rápida (~US$1,2)
+claude plugin eval . --allow-tools Write,WebSearch,WebFetch --judge-model sonnet --no-publish              # suite completa (3 corridas por caso, ~US$5)
+claude plugin eval . --allow-tools Write,WebSearch,WebFetch --runs 1 --judge-model sonnet --no-publish     # prueba rápida (~US$1,6)
 ```

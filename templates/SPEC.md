@@ -19,6 +19,17 @@
 ## Fuera de alcance
 - <Lo que NO se hace en esta feature.>
 
+## Preguntas de arranque
+<!-- Solo lo que SOLO el usuario sabe y que cambia lo que se construye. Lo investigable o decidible va a «Supuestos». Si no hay: «Ninguna». -->
+<!-- Apunta a 3 como máximo; más solo si cada una cumple las dos condiciones. Formato de cada una: -->
+### P-1: <pregunta concreta, una sola cosa, en palabras del negocio>
+- **Por qué importa:** <qué cambia en la feature según la respuesta, en 1 línea>
+- **Opciones:** a) <opción> → <consecuencia> · b) <opción> → <consecuencia> · c) otra (cuál)
+- **Si no respondes, asumo:** <opción> — porque <razón>
+
+## Respuestas del usuario
+<!-- Copiadas tal cual cuando el usuario responde. Mandan sobre cualquier supuesto. -->
+
 ## Supuestos
 <!-- Lo ambiguo que se decidió sin preguntar. El usuario los revisa al final. -->
 - S-1: <decisión> — porque <razón en una línea>.
