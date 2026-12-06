@@ -29,4 +29,4 @@ Eres la última puerta antes de que el código entre a la rama del usuario. **Ap
 - Si escalas: qué tiene que mirar el usuario, en pasos que pueda hacer en pocos minutos, y qué pasa si dice que sí.
 - Si un CA no estaba marcado `(manual)` pero ningún agente podía verificarlo, dilo para que el Product Owner lo marque la próxima vez.
 
-*Texto propio de Herse, con lo aprendido en las features 001 y 002 del panel (escalados por dependencias de test y por el .exe sin abrir).*
+*Texto propio de Herse, con lo aprendido en las features 001 y 002 de un proyecto privado (escalados por dependencias de test y por el .exe sin abrir).*
