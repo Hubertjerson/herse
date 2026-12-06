@@ -112,13 +112,26 @@ function rutaBoard(raiz) {
   return path.join(raiz, '.herse', 'board.json');
 }
 
+// Carpeta de cada feature: la de la carpeta principal, o la de su worktree
+// (.claude/worktrees/feature-<id>/specs/<id>), que es la más fresca mientras la feature está en curso.
+function carpetasDeFeatures(raiz) {
+  const ids = (d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((x) => /^\d+/.test(x)) : []);
+  const donde = {};
+  for (const id of ids(path.join(raiz, 'specs'))) donde[id] = raiz;
+  const wts = path.join(raiz, '.claude', 'worktrees');
+  for (const wt of (fs.existsSync(wts) ? fs.readdirSync(wts) : []).filter((x) => x.startsWith('feature-'))) {
+    for (const id of ids(path.join(wts, wt, 'specs'))) if (wt === `feature-${id}`) donde[id] = path.join(wts, wt);
+  }
+  return donde;
+}
+
 function sync(raiz, esIntegrada = integrada) {
-  const specs = path.join(raiz, 'specs');
-  if (!fs.existsSync(specs)) return null;
+  const donde = carpetasDeFeatures(raiz);
+  if (!fs.existsSync(path.join(raiz, 'specs')) && !Object.keys(donde).length) return null;
   const previo = JSON.parse(leer(rutaBoard(raiz)) || '{}');
   const agentes = previo.agentes || {};
   const costos = previo.costos || {};
-  const features = fs.readdirSync(specs).filter((d) => /^\d+/.test(d)).sort().map((id) => feature(raiz, id, agentes, esIntegrada, costos));
+  const features = Object.keys(donde).sort().map((id) => feature(donde[id], id, agentes, esIntegrada, costos));
   const board = { actualizado: new Date().toISOString(), agentes, costos, features };
   fs.mkdirSync(path.dirname(rutaBoard(raiz)), { recursive: true });
   // Escritura atómica: el panel lee mientras esto escribe.
@@ -311,6 +324,19 @@ function test() {
   const co = costo(tmp, '001-x', path.join(tmp, 'trans'));
   assert.strictEqual(co.agentes, 1);
   assert.strictEqual(co.usd, 12.2);
+  // features dentro de worktrees: se ven aunque la carpeta principal no las tenga, y su versión gana
+  const wt = path.join(tmp, '.claude', 'worktrees', 'feature-005-x', 'specs', '005-x');
+  fs.mkdirSync(wt, { recursive: true });
+  fs.writeFileSync(path.join(wt, 'SPEC.md'), '# spec');
+  fs.mkdirSync(path.join(tmp, '.claude', 'worktrees', 'agent-abc', 'specs', '006-y'), { recursive: true }); // worktree de un dev: no cuenta
+  let ids = sync(tmp, nunca).features.map((x) => [x.id, x.etapa]);
+  assert.deepStrictEqual(ids.slice(-1), [['005-x', 'plan']]);
+  fs.mkdirSync(path.join(tmp, 'specs', '005-x'));
+  assert.strictEqual(sync(tmp, nunca).features.find((x) => x.id === '005-x').etapa, 'plan', 'gana la del worktree');
+  const soloWt = fs.mkdtempSync(path.join(os.tmpdir(), 'herse-board-wt-'));
+  fs.mkdirSync(path.join(soloWt, '.claude', 'worktrees', 'feature-001-a', 'specs', '001-a'), { recursive: true });
+  assert.deepStrictEqual(sync(soloWt, nunca).features.map((x) => x.id), ['001-a']);
+  fs.rmSync(soloWt, { recursive: true });
   // preparar: agrega baseRef sin perder lo que ya había, y la segunda vez no toca nada
   fs.mkdirSync(path.join(tmp, '.claude'), { recursive: true });
   fs.writeFileSync(path.join(tmp, '.claude', 'settings.json'), '{"permissions":{"allow":["Bash(ls)"]}}');
