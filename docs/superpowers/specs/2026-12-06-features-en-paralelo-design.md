@@ -1,6 +1,6 @@
 # Diseño: features en paralelo en Herse
 
-**Fecha:** 2026-12-06 · **Estado:** borrador para aprobar
+**Fecha:** 2026-12-06 · **Estado:** aprobado y construido (registro en `bin/herse-coord.js`)
 
 ## Intención
 
@@ -69,7 +69,7 @@ Todas son el mismo agente (`herse:herse`); cambia solo lo que se les pide.
 `herse-board` ya resuelve la raíz del proyecto aunque se lo llame desde un worktree (`raizProyecto` quita `.claude/worktrees/...`), así que todas las consolas leen y escriben el mismo `.herse/`. Se agrega:
 
 - `.herse/activas/<NNN>-<slug>.json`: consola (nombre de sesión), worktree, rama, etapa, `modulos` que toca, `espera` (feature por la que espera, si hay) y fecha de la última actualización.
-- **Números sin choque:** `herse-board reservar <slug>` toma el siguiente NNN libre mirando `specs/` de la base, las ramas `feature/*` y `.herse/activas/`, y lo reserva creando el archivo con `wx` (si dos consolas piden a la vez, solo una gana; la otra toma el siguiente).
+- **Números sin choque:** `herse-coord reservar <slug>` toma el siguiente NNN libre mirando `specs/` de la base, las ramas `feature/*` y `.herse/activas/`, y lo reserva creando el archivo con `wx` (si dos consolas piden a la vez, solo una gana; la otra toma el siguiente).
 - **Turno de integración:** `.herse/integrando.lock` creado con `wx`, con la feature y el nombre de su consola. Si la consola dueña ya no aparece en `claude agents --json`, el lock está vencido y se libera.
 - `herse-board sync` también lee las carpetas `specs/` de los worktrees de features activas (hoy solo lee las de la carpeta principal), para que `board.json` y el panel vean todas.
 
@@ -90,11 +90,11 @@ La cola es una lista en `.herse/cola.md`; al cerrar una feature, la principal to
 ### No hacer la misma pega
 
 - El product-owner recibe las rutas de las SPEC activas (del registro) y las lee antes de escribir la suya. Si el encargo ya está cubierto o depende de otra feature, lo dice en su respuesta (`SOLAPA CON <NNN>: …` o `DEPENDE DE <NNN>: …`) y Herse aplica el punto 3 de arriba.
-- El arquitecto agrega a `PLAN.md` una sección `## Módulos que toca`: carpetas o archivos principales, tablas y contratos (endpoints, eventos). Herse la registra con `herse-board ocupar <feature> <módulo>...`.
+- El arquitecto agrega a `PLAN.md` una sección `## Módulos que toca`: carpetas o archivos principales, tablas y contratos (endpoints, eventos). Herse la registra con `herse-coord ocupar <feature> <módulo>...`.
 
 ### Revisar el cruce antes de construir
 
-`herse-board cruces <feature>` compara sus módulos con los de las demás activas y devuelve uno de tres niveles:
+`herse-coord cruces <feature>` compara sus módulos con los de las demás activas y devuelve uno de tres niveles:
 
 | Nivel | Cuándo | Qué hace la feature |
 |---|---|---|

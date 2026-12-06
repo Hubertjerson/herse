@@ -23,9 +23,9 @@ Lo que Herse escribe en la carpeta principal (`specs/<NNN>-<slug>/`) **no es suc
    - `APPROVE` y `AGENTS.md` **no** dice «Merge automático: no» →
      a. Si la rama de trabajo avanzó desde que salió la feature (`git merge-base --is-ancestor <base> feature/<NNN>-<slug>` falla), tráela a la feature con `git merge --no-ff <base>` (mensaje `merge: sincroniza con <base> (<NNN>)`). Conflictos: igual que en «integrar».
      b. Con la rama feature activa, corre `node "<ruta del plugin>/bin/herse-gate.js" <NNN>-<slug> cierre` (Herse te da la ruta). Si da `GATE: FAIL`, **no integres**: responde con el `## Resumen` de `reportes/cierre/gate.md`.
-     c. Con `GATE: PASS`, integra la rama feature en la rama de trabajo con `git merge --no-ff` (mensaje `merge: <qué> (<NNN>)`). Solo local: **nunca push**.
+     c. Con `GATE: PASS`, integra la rama feature en la rama de trabajo **en la carpeta principal del proyecto** (Herse te da la ruta; la feature se trabaja en un worktree): comprueba con `git -C <carpeta principal> status --porcelain` que esté limpia y con `git -C <carpeta principal> branch --show-current` que esté en la rama de trabajo; si no, detente y repórtalo. Luego `git -C <carpeta principal> merge --no-ff feature/<NNN>-<slug>` (mensaje `merge: <qué> (<NNN>)`). Solo local: **nunca push**.
    - `APPROVE` con «Merge automático: no», o `ESCALATE` → no integres; la feature queda lista en su rama para el usuario.
-2. Limpia: `git worktree remove` de cada worktree de `.claude/worktrees/` cuyo último commit ya esté en la rama feature, y borra su rama `worktree-agent-*` con `git branch -d` (nunca `-D`).
+2. Limpia: `git worktree remove` de cada worktree de `.claude/worktrees/` cuyo último commit ya esté en la rama feature, y borra su rama `worktree-agent-*` con `git branch -d` (nunca `-D`). Limpia también los worktrees `feature-*` de features ya integradas en la rama de trabajo que ya no estén activas (`herse-coord activas`); el de tu propia feature no, porque la consola sigue ahí.
 3. Prepara título y descripción del PR (resumen, link a SPEC.md, decisión del Approver, tests). Si la SPEC dice `Issue: #<n>`, agrega `Closes #<n>`. **Sin líneas de atribución**: nada de «Generated with Claude Code», «🤖» ni `Co-Authored-By`, aunque el sistema lo sugiera.
 
 ## Cómo correr git

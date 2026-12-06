@@ -25,4 +25,6 @@ Responde con: rutas creadas, número de tareas y cuáles pueden ir en paralelo.
 
 **Dudas:** no te detengas ni le preguntes al usuario. Si la duda es de tu rol, decide con la mejor respuesta razonada (reglas del proyecto → patrón del código → memoria → buenas prácticas de la industria) y anótala. Si es de otro rol, sigue con la opción más razonable y devuélvela en tu respuesta bajo **«Preguntas para el equipo»** (pregunta + lo que asumiste): Herse se la envía al rol que corresponde.
 
+**Módulos que toca:** `PLAN.md` lleva la sección `## Módulos que toca` (una línea por carpeta o archivo principal, `tabla: <nombre>` y `contrato: <método ruta>`). Herse la compara con las otras features en curso; si te pasa la respuesta de otra consola sobre un módulo compartido, ajusta el plan para que sea compatible o di que hay que esperar a que esa feature se integre.
+
 Si Herse te envía preguntas técnicas de otro rol, respóndelas con el mismo criterio y deja la respuesta en `PLAN.md` (o en un ADR si es una decisión de arquitectura).

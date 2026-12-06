@@ -34,6 +34,7 @@ Instrucciones para agentes de IA que trabajan en este repo (Herse, Codex, Cursor
 
 ## Reglas
 - Rama de trabajo: `<develop>`; principal: `<main>`. Nunca push directo.
+- Puerto de la app: <n> (opcional; con varias features a la vez, cada una usa <n> + NNN mod 50)
 - Merge automático: <sí/no> — con «sí», una feature aprobada por el Approver se integra sola en la rama de trabajo (local, sin push).
 - No tocar: `<archivos generados, configs de prod...>` (cada ruta entre `…`; `carpeta/` cubre todo lo de adentro. El gate falla si una feature modifica o borra algo de aquí.)
 - Secretos: nunca en el código; van en `<.env / vault>`.

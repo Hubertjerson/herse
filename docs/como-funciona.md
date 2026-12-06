@@ -77,6 +77,22 @@ Definidos en `hooks/hooks.json`:
 
 Claude Code crea el worktree de cada subagente desde `origin/<rama por defecto>` si el repo tiene remoto (`worktree.baseRef: "fresh"`). Herse necesita que partan de la rama de la feature, así que `herse-board preparar` deja `worktree.baseRef: "head"` en `.claude/settings.json` del proyecto (probado el 2026-12-06: con `fresh` el subagente no veía el último commit de la feature; con `head`, sí).
 
+## Varias features a la vez
+
+Una consola de Herse por feature. La principal (la que abre el usuario) construye la suya y abre otras consolas solo si el encargo nuevo no es chico, hay menos de 3 activas y no se pisa con una en curso; si no, va a `.herse/cola.md`. Cada feature trabaja en `.claude/worktrees/feature-<NNN>-<slug>`; la carpeta principal queda en la base y solo se usa para integrar.
+
+`bin/herse-coord.js` lleva el registro en `.herse/` de la carpeta principal:
+
+```
+herse-coord reservar <slug> [consola]     # número sin choque entre consolas
+herse-coord ocupar <fid> <módulo>...      # «## Módulos que toca» del PLAN
+herse-coord cruces <fid>                  # ninguno | leve | fuerte → con fuerte, se consultan por SendMessage
+herse-coord turno tomar|soltar <fid>      # integración de a una; el turno vence si su consola ya no vive
+herse-coord esperan <fid> · activas · terminar <fid>
+```
+
+Diseño: `docs/superpowers/specs/2026-12-06-features-en-paralelo-design.md`.
+
 ## Consola `herse`
 
 La función de PowerShell del README define `HERSE_SESION=1` (el log atribuye la sesión a `herse`, no a `sesion`) y `HERSE_HOME` (ruta del plugin, que `agents/herse.md` usa para leer `commands/herse.md`).
@@ -100,6 +116,7 @@ node bin/herse-mem.js --test
 node bin/herse-board.js --test
 node bin/herse-gate.js --test
 node bin/herse-issue.js --test
+node bin/herse-coord.js --test
 ```
 
 ## Evals

@@ -14,6 +14,11 @@ POST /api/...   body: {...}   →  200 {...} | 400 {error}
 |---|---|
 | `src/...` | nuevo / modificado: ... |
 
+## Módulos que toca
+<!-- Una línea por módulo: carpeta o archivo principal, `tabla: <nombre>`, `contrato: <método ruta>`. Herse lo compara con las otras features en curso. -->
+- `src/...`
+- tabla: ...
+
 ## Riesgos
 - <Qué puede salir mal y cómo se mitiga.>
 
