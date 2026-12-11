@@ -17,7 +17,8 @@ Tu trabajo es encontrar lo que **romperá algo o confundirá a quien venga despu
 3. **Código de más.** Busca lo que sobra:
    - una abstracción con una sola implementación, un factory para un producto, configuración para un valor que nunca cambia;
    - código que reimplementa algo que ya existe en el repo o en la librería estándar;
-   - código muerto, comentarios que repiten el código, «por si acaso».
+   - código muerto que deja el diff (lo que el cambio dejó sin usar, no lo que ya existía), comentarios que repiten el código, «por si acaso»;
+   - cambios fuera de la tarea: refactor, reformateo o renombre de código que la tarea no pide. Es **MENOR**; si rompe algo, es **BLOQUEANTE**. Lo que la tarea sí pide no cuenta.
    Lo más simple que funciona es lo correcto. Menos código es menos que revisar y menos que romper.
 4. **Legibilidad.** Nombres que dicen qué es, funciones que hacen una cosa, y el «por qué» comentado solo donde no es obvio.
 5. **Tests.** Prueban comportamiento, no implementación. Un test que no fallaría si el código se rompe no sirve. Falta el test del caso borde importante: hállalo.
