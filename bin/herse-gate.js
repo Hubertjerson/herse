@@ -85,6 +85,15 @@ function informe({ veredicto, commit, base, comandos, tocados, testsBorrados, re
   ].join('\n');
 }
 
+// AGENTS.md del worktree; si falta (repo que no lo versiona), el de la carpeta principal (1.er worktree de git).
+function leerAgents(raiz) {
+  const propio = path.join(raiz, 'AGENTS.md');
+  if (fs.existsSync(propio)) return fs.readFileSync(propio, 'utf8');
+  const principal = (git(['worktree', 'list', '--porcelain'], raiz).match(/^worktree (.+)$/m) || [])[1];
+  const otro = principal && path.join(principal, 'AGENTS.md');
+  return otro && fs.existsSync(otro) ? fs.readFileSync(otro, 'utf8') : null;
+}
+
 function main(argv) {
   const [fid, ronda] = argv;
   if (!/^\d+-/.test(fid || '') || !/^(\d+|cierre)$/.test(ronda || '')) {
@@ -98,7 +107,11 @@ function main(argv) {
     return 2;
   }
   const existe = (r) => { try { git(['rev-parse', '--verify', '--quiet', r], raiz); return true; } catch { return false; } };
-  const local = fs.existsSync(path.join(raiz, 'AGENTS.md')) ? fs.readFileSync(path.join(raiz, 'AGENTS.md'), 'utf8') : '';
+  const local = leerAgents(raiz);
+  if (local === null) {
+    console.error('herse-gate: no encuentro AGENTS.md en el worktree ni en la carpeta principal');
+    return 2;
+  }
   const base = ramaBase(local, existe);
   let agents;
   try { agents = git(['show', `${base}:AGENTS.md`], raiz); } catch { agents = local; } // primera feature: la base aún no tiene AGENTS.md
@@ -165,6 +178,7 @@ function test() {
 
   // De punta a punta en un repo git temporal: PASS, test roto, y «No tocar» modificado aunque la rama cambie Verificación.
   const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'herse-gate-'));
+  const wt = fs.mkdtempSync(path.join(require('os').tmpdir(), 'herse-gate-wt-'));
   const cwd0 = process.cwd();
   const g = (...a) => git(a, tmp);
   const w = (f, t) => { fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.writeFileSync(path.join(tmp, f), t); };
@@ -199,10 +213,32 @@ function test() {
     assert.ok(cierre.includes('`node test.js`'), 'usa la Verificación de la base, no la de la rama');
     g('switch', '-q', 'develop');
     assert.strictEqual(main(['001-x', '1']), 2, 'rama equivocada');
+
+    // AGENTS.md sin versionar: solo está en la carpeta principal, no en el worktree de la feature.
+    g('switch', '-qc', 'trabajo');
+    g('rm', '-q', 'AGENTS.md');
+    g('commit', '-qm', 'AGENTS.md fuera de git');
+    w('AGENTS.md', '- Verificación: `node ok.js`\n- Rama de trabajo: `trabajo`\n');
+    g('worktree', 'add', '-q', '-b', 'feature/002-y', wt);
+    process.chdir(wt);
+    const informeWt = (r) => fs.readFileSync(path.join(wt, 'specs', '002-y', 'reportes', r, 'gate.md'), 'utf8');
+    assert.strictEqual(main(['002-y', '1']), 0, 'usa la Verificación de la carpeta principal'); // CA-2
+    assert.ok(informeWt('ronda-1').includes('contra trabajo'), 'base = Rama de trabajo de la carpeta principal'); // CA-1
+    fs.writeFileSync(path.join(wt, 'AGENTS.md'), '- Verificación: `node no-existe.js`\n- Rama de trabajo: `trabajo`\n');
+    assert.strictEqual(main(['002-y', '2']), 1, 'manda el AGENTS.md del worktree'); // CA-3
+    assert.ok(informeWt('ronda-2').includes('`node no-existe.js`'));
+    fs.rmSync(path.join(wt, 'AGENTS.md'));
+    fs.rmSync(path.join(tmp, 'AGENTS.md'));
+    const errores = [];
+    console.error = (m) => errores.push(m);
+    assert.strictEqual(main(['002-y', '3']), 2, 'sin AGENTS.md no se corre'); // CA-4
+    assert.ok(errores.join('\n').includes('no encuentro AGENTS.md'));
+    assert.ok(!fs.existsSync(path.join(wt, 'specs', '002-y', 'reportes', 'ronda-3')), 'no corre comandos ni escribe gate.md');
   } finally {
     console.log = silencio;
     console.error = silencioErr;
     process.chdir(cwd0);
+    fs.rmSync(wt, { recursive: true, force: true });
     fs.rmSync(tmp, { recursive: true, force: true });
   }
   console.log('herse-gate: OK');
