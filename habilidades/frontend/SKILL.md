@@ -31,6 +31,8 @@ Una pantalla terminada no es la que se ve bien con datos perfectos: es la que se
 - Sin dejar escuchas, timers ni suscripciones vivas al desmontar.
 
 ## 5. Antes del commit
+- [ ] Cada línea que cambias responde a tu tarea. No mejores código vecino que funciona: no reformatees, no renombres, no refactorices lo que no está roto.
+- [ ] Borraste los imports, variables y funciones que tu cambio dejó sin usar. Si quedan en un archivo fuera de tu tarea, no lo edites: menciónalo en tu respuesta. El código muerto que ya estaba no lo borres: menciónalo en tu respuesta.
 - [ ] Tests de comportamiento (lo que ve y hace el usuario), no de implementación.
 - [ ] Build y tests en verde con los comandos de `AGENTS.md`.
 - [ ] Sin errores ni advertencias nuevas en la consola.
