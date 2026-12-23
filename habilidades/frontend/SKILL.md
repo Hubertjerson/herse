@@ -36,6 +36,7 @@ Una pantalla terminada no es la que se ve bien con datos perfectos: es la que se
 - [ ] Tests de comportamiento (lo que ve y hace el usuario), no de implementación.
 - [ ] Build y tests en verde con los comandos de `AGENTS.md`.
 - [ ] Sin errores ni advertencias nuevas en la consola.
+- [ ] Las capturas salen de un navegador propio, sin ventana; en una app de escritorio, solo de su propia ventana. **Nunca copies la pantalla del usuario**: puede mostrar datos privados. Si no hay otra forma, no captures y dilo. Tus archivos temporales van fuera del repo, en una subcarpeta con el nombre de tu tarea: otros agentes trabajan a la vez.
 - [ ] Si cambiaste un texto, una pantalla o un estado respecto de `UX.md`, lo anotaste ahí en el mismo commit.
 
 *Inspirada en ideas de frontend-ui-engineering (addyosmani/agent-skills, MIT) y frontend-design (anthropics/claude-plugins-official, Apache 2.0). Texto propio de Herse.*

@@ -11,7 +11,7 @@
 //
 //   herse-board sync                         # recalcula board.json (lo llaman los hooks)
 //   herse-board agente <feature> <T#> <id>   # anota el agente que construyó una tarea
-//   herse-board costo <feature>              # suma lo que costaron los subagentes de la feature
+//   herse-board costo <feature> [repo]       # suma lo que costaron los subagentes de la feature
 //   herse-board ver                          # imprime board.json
 const fs = require('fs');
 const path = require('path');
@@ -156,9 +156,12 @@ function anotarAgente(raiz, fid, tid, agente) {
 // modelo y los tokens de cada mensaje. Un subagente es de la feature que nombra primero su prompt (Herse empieza
 // cada prompt con `Feature: specs/<NNN-slug>`). Los tokens de la sesión de Herse misma no se atribuyen.
 // ponytail: el formato del transcript no es una interfaz documentada; si Claude Code lo cambia, esto da 0.
-// USD por millón de tokens, precio de lista de la API (2026-11). En suscripción muestra gasto relativo, no la factura.
+// USD por millón de tokens, precio de lista de la API (2026-12, platform.claude.com/docs/en/about-claude/pricing). En suscripción muestra gasto relativo, no la factura.
+// ponytail: Haiku 5.5 cobra más si el prompt pasa de 100.000 tokens; aquí va siempre el precio base.
 const PRECIOS = {
+  'claude-opus-5-6': { in: 4, out: 20, w5m: 5, w1h: 8, read: 0.2 },
   'claude-opus-5-5': { in: 4, out: 20, w5m: 5, w1h: 8, read: 0.2 },
+  'claude-sonnet-5-6': { in: 2, out: 10, w5m: 2.5, w1h: 4, read: 0.1 },
   'claude-sonnet-5-5': { in: 2, out: 10, w5m: 2.5, w1h: 4, read: 0.1 },
   'claude-haiku-5-5': { in: 0.1, out: 0.5, w5m: 0.125, w1h: 0.2, read: 0.01 },
   'claude-fable-5-2': { in: 8, out: 40, w5m: 10, w1h: 16, read: 0.2 },
@@ -170,6 +173,15 @@ const dirTranscripts = (raiz) =>
 function featureDelPrompt(lineaJson) {
   const m = lineaJson.replace(/\\\\/g, '/').match(/specs\/+(\d{3,}-[\w-]+)/);
   return m ? m[1] : null;
+}
+
+// El encargo es el primer mensaje del transcript. No siempre es la primera línea: antes pueden venir adjuntos.
+function encargo(texto) {
+  for (const l of texto.split('\n')) {
+    if (!l.includes('"message"')) continue;
+    try { if (JSON.parse(l).message?.content) return l; } catch {}
+  }
+  return '';
 }
 
 // Cada mensaje del asistente cuenta una vez (Claude Code lo reparte en varias líneas con el mismo id).
@@ -202,7 +214,7 @@ function costo(raiz, fid, dir = dirTranscripts(raiz)) {
     if (!fs.existsSync(sub)) continue;
     for (const f of fs.readdirSync(sub).filter((f) => /^agent-.*\.jsonl$/.test(f))) {
       const texto = fs.readFileSync(path.join(sub, f), 'utf8');
-      if (featureDelPrompt(texto.split('\n', 1)[0]) !== fid) continue;
+      if (featureDelPrompt(encargo(texto)) !== fid) continue;
       const c = costoTranscript(texto);
       total.usd += c.usd;
       total.sinPrecio += c.sinPrecio;
@@ -244,15 +256,19 @@ function main(argv) {
     anotarAgente(raiz, a[0], a[1], a[2]);
     console.log(`agente de ${a[0]} ${a[1]} anotado`);
   } else if (cmd === 'costo') {
-    if (!a[0]) throw new Error('uso: herse-board costo <feature>');
-    const c = costo(raiz, a[0]);
+    if (!a[0]) throw new Error('uso: herse-board costo <feature> [repo donde se abrió la consola de Herse]');
+    const c = costo(raiz, a[0], dirTranscripts(a[1] ? path.resolve(a[1]) : raiz));
+    if (!c.agentes) {
+      console.log(`${a[0]}: SIN MEDIR, no hay subagentes de esta feature en los registros. Si la consola se abrió en otro repo, agrega su ruta al final`);
+      return;
+    }
     const board = JSON.parse(leer(rutaBoard(raiz)) || '{}');
     board.costos = { ...(board.costos || {}), [a[0]]: c };
     fs.mkdirSync(path.dirname(rutaBoard(raiz)), { recursive: true });
     fs.writeFileSync(rutaBoard(raiz), JSON.stringify(board, null, 2));
     sync(raiz);
     console.log(`${a[0]}: US$${c.usd.toFixed(2)} en ${c.agentes} subagentes (precio de lista de la API; sin la sesión de Herse)` +
-      (c.sinPrecio ? ` · ${c.sinPrecio} mensajes de un modelo sin precio en la tabla` : ''));
+      (c.sinPrecio ? ` · ${c.sinPrecio} mensajes de un modelo sin precio en la tabla: el total queda corto` : ''));
   } else if (cmd === 'preparar') {
     console.log(preparar(raiz)
       ? 'preparado: .claude/settings.json con worktree.baseRef = head (commitéalo)'
@@ -260,7 +276,7 @@ function main(argv) {
   } else if (cmd === 'ver') {
     console.log(leer(rutaBoard(raiz)) || '{}');
   } else {
-    console.log('uso: herse-board sync | agente <feature> <T#> <agentId> | costo <feature> | preparar | ver');
+    console.log('uso: herse-board sync | agente <feature> <T#> <agentId> | costo <feature> [repo] | preparar | ver');
     process.exitCode = 1;
   }
 }
@@ -321,7 +337,8 @@ function test() {
   assert.strictEqual(featureDelPrompt(JSON.stringify({ content: 'Repo C:\\r, feature specs\\012-abc rama' })), '012-abc');
   const trans = path.join(tmp, 'trans', 's1', 'subagents');
   fs.mkdirSync(trans, { recursive: true });
-  fs.writeFileSync(path.join(trans, 'agent-1.jsonl'), ['{"message":{"content":"Feature: specs/001-x"}}', msg('m1', 'claude-opus-5-5')].join('\n'));
+  fs.writeFileSync(path.join(trans, 'agent-1.jsonl'), ['{"type":"attachment","attachment":{"prompt":"sigue con specs/002-y"}}', // un adjunto antes del encargo no cuenta
+    '{"message":{"content":"Feature: specs/001-x"}}', msg('m1', 'claude-opus-5-6')].join('\n'));
   fs.writeFileSync(path.join(trans, 'agent-2.jsonl'), ['{"message":{"content":"Feature: specs/002-y"}}', msg('m2', 'claude-opus-5-5')].join('\n'));
   const co = costo(tmp, '001-x', path.join(tmp, 'trans'));
   assert.strictEqual(co.agentes, 1);

@@ -20,7 +20,8 @@ La SPEC es el contrato con el usuario: dice **qué** se entrega y **cómo se com
 - **Observable:** algo que un test o una persona puede ver (un texto, un número, un archivo, un código de respuesta). «Que sea rápido» no sirve; «responde en menos de 1 s con 1.000 filas» sí.
 - Cubre el camino feliz y, además: vacío, error, límite (el máximo, el cero, el primero), permisos (quién no puede) y datos raros (texto largo, caracteres especiales).
 - Un criterio = una cosa. Si tiene «y», probablemente son dos.
-- Marca `(manual)` solo lo que **ningún agente** puede comprobar (app de escritorio empaquetada, hardware, cuenta externa real), con los pasos para el usuario.
+- Marca `(manual)` solo lo que **ningún agente** puede comprobar (app de escritorio empaquetada, hardware, cuenta externa real, lo que solo se ve al publicar), con los pasos para el usuario.
+- Si un criterio mezcla algo comprobable con algo que solo se ve al publicar o que el usuario tiene que aprobar al final, sepáralo en dos y marca el segundo `(manual)`. Una decisión que cambia lo que se construye no es `(manual)`: es una pregunta de arranque.
 
 ## 3. Decidir lo ambiguo
 Para cada duda, primero clasifícala:
