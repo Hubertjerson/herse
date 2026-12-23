@@ -112,7 +112,7 @@ La función de PowerShell del README define `HERSE_SESION=1` (el log atribuye la
 
 Claude Code guarda los transcripts por carpeta, y Herse Panel calcula tokens y costo de cada proyecto a partir de ellos: lanza Herse desde la carpeta del proyecto, no desde la de Herse.
 
-`herse-board costo <feature>` suma los transcripts de los subagentes cuyo prompt empieza con `Feature: specs/<feature>` y los valora a precio de lista de la API (tabla `PRECIOS` en `bin/herse-board.js`). Lo guarda en `board.json` (`costos`). No incluye la sesión de Herse. El formato del transcript no está documentado y Claude Code borra los viejos, por eso Herse lo corre en la retro de cada feature.
+`herse-board costo <feature> [repo]` suma los transcripts de los subagentes cuyo prompt empieza con `Feature: specs/<feature>` y los valora a precio de lista de la API (tabla `PRECIOS` en `bin/herse-board.js`). Lo guarda en `board.json` (`costos`). No incluye la sesión de Herse. Si la consola se abrió en otro repo, `[repo]` es su ruta: se lee una sola carpeta de registros por vez. Si no encuentra subagentes dice `SIN MEDIR` y no guarda nada. El formato del transcript no está documentado y Claude Code borra los viejos, por eso Herse lo corre en la retro de cada feature.
 
 ## Desarrollo local
 
