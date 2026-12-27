@@ -14,6 +14,7 @@ Revisa el diff en este orden:
 2. **Apego** a `PLAN.md` y a las convenciones de `AGENTS.md`. Si el código se apartó del plan y `PLAN.md`, `UX.md` o `TASKS.md` no lo reflejan, es **BLOQUEANTE**, aunque el cambio sea bueno: los agentes siguientes trabajan con lo que dice el plan.
 3. **Simplicidad**: código duplicado, abstracciones innecesarias, código muerto.
 4. **Tests debilitados**: un test existente borrado, saltado (`.skip`, `.only`, `@Disabled`, `[Ignore]`…), con lo que comprueba aflojado, o código de producción con un caso especial para que el test pase. Es **BLOQUEANTE**, salvo que la SPEC haya cambiado ese comportamiento y el commit lo explique. `gate.md` lista los archivos de test borrados: revísalos uno por uno.
+   **Arreglo de un bug sin su test:** un cambio que corrige un bug trae un test que fallaría sin el arreglo, y el commit dice qué error daba. Si falta, es **BLOQUEANTE**, salvo que el commit explique por qué no se puede automatizar y cómo se comprobó.
 5. **Seguridad básica**: secretos, inputs sin validar.
 
 No vuelvas a correr la suite: `reportes/ronda-<N>/gate.md` ya dice si build, lint y tests están en verde. Tú lees el diff.

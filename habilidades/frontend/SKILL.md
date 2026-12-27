@@ -29,6 +29,7 @@ Una pantalla terminada no es la que se ve bien con datos perfectos: es la que se
 - Cálculos derivados se calculan, no se guardan en estado.
 - Los datos del backend se validan o se tipan en el borde: un campo que falta no puede romper la pantalla entera.
 - Sin dejar escuchas, timers ni suscripciones vivas al desmontar.
+- **Arreglar un bug:** primero reprodúcelo con un test que falle por ese bug, después corrige la causa. Busca el mismo error en otros sitios: los de tu tarea los arreglas; los demás los mencionas en tu respuesta. En el cuerpo del commit pon el nombre del test y el error que daba antes. Si no se puede reproducir, dilo con lo que probaste: no adivines un arreglo. Si no se puede automatizar (algo solo visual, por ejemplo), explica en el commit cómo lo comprobaste.
 
 ## 5. Antes del commit
 - [ ] Cada línea que cambias responde a tu tarea. No mejores código vecino que funciona: no reformatees, no renombres, no refactorices lo que no está roto.
@@ -36,6 +37,7 @@ Una pantalla terminada no es la que se ve bien con datos perfectos: es la que se
 - [ ] Tests de comportamiento (lo que ve y hace el usuario), no de implementación.
 - [ ] Build y tests en verde con los comandos de `AGENTS.md`.
 - [ ] Sin errores ni advertencias nuevas en la consola.
+- [ ] Las capturas salen de un navegador propio, sin ventana; en una app de escritorio, solo de su propia ventana. **Nunca copies la pantalla del usuario**: puede mostrar datos privados. Si no hay otra forma, no captures y dilo. Tus archivos temporales van fuera del repo, en una subcarpeta con el nombre de tu tarea: otros agentes trabajan a la vez.
 - [ ] Si cambiaste un texto, una pantalla o un estado respecto de `UX.md`, lo anotaste ahí en el mismo commit.
 
 *Inspirada en ideas de frontend-ui-engineering (addyosmani/agent-skills, MIT) y frontend-design (anthropics/claude-plugins-official, Apache 2.0). Texto propio de Herse.*

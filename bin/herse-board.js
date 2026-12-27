@@ -11,11 +11,13 @@
 //
 //   herse-board sync                         # recalcula board.json (lo llaman los hooks)
 //   herse-board agente <feature> <T#> <id>   # anota el agente que construyó una tarea
-//   herse-board costo <feature>              # suma lo que costaron los subagentes de la feature
+//   herse-board costo <feature> [repo]       # suma lo que costaron los subagentes de la feature
+//   herse-board salud                        # ¿lo integrado aguantó 7 días sin arreglos ni reversiones?
 //   herse-board ver                          # imprime board.json
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { ramaBase } = require('./herse-gate.js');
 
 const REVISORES_VALIDOS = ['qa', 'reviewer', 'seguridad', 'ux-ui', 'performance', 'accesibilidad'];
 
@@ -60,8 +62,12 @@ function git(raiz, args) {
   }
 }
 
+// La misma base que usa el gate: «Rama de trabajo» de AGENTS.md (el de la carpeta principal si el worktree no lo tiene).
+const baseDe = (raiz) => ramaBase(leer(path.join(raiz, 'AGENTS.md')) || leer(path.join(raizProyecto(raiz), 'AGENTS.md')),
+  (r) => git(raiz, ['rev-parse', '--verify', '--quiet', r]) !== null);
+
 function integrada(raiz, rama) {
-  const base = git(raiz, ['rev-parse', '--verify', '--quiet', 'develop']) !== null ? 'develop' : 'main';
+  const base = baseDe(raiz);
   // rama ya borrada tras integrarla: cuenta si su decision.md está en la base
   if (git(raiz, ['rev-parse', '--verify', '--quiet', rama]) === null)
     return git(raiz, ['cat-file', '-e', `${base}:specs/${rama.replace(/^feature\//, '')}/decision.md`]) !== null;
@@ -156,9 +162,12 @@ function anotarAgente(raiz, fid, tid, agente) {
 // modelo y los tokens de cada mensaje. Un subagente es de la feature que nombra primero su prompt (Herse empieza
 // cada prompt con `Feature: specs/<NNN-slug>`). Los tokens de la sesión de Herse misma no se atribuyen.
 // ponytail: el formato del transcript no es una interfaz documentada; si Claude Code lo cambia, esto da 0.
-// USD por millón de tokens, precio de lista de la API (2026-11). En suscripción muestra gasto relativo, no la factura.
+// USD por millón de tokens, precio de lista de la API (2026-12, platform.claude.com/docs/en/about-claude/pricing). En suscripción muestra gasto relativo, no la factura.
+// ponytail: Haiku 5.5 cobra más si el prompt pasa de 100.000 tokens; aquí va siempre el precio base.
 const PRECIOS = {
+  'claude-opus-5-6': { in: 4, out: 20, w5m: 5, w1h: 8, read: 0.2 },
   'claude-opus-5-5': { in: 4, out: 20, w5m: 5, w1h: 8, read: 0.2 },
+  'claude-sonnet-5-6': { in: 2, out: 10, w5m: 2.5, w1h: 4, read: 0.1 },
   'claude-sonnet-5-5': { in: 2, out: 10, w5m: 2.5, w1h: 4, read: 0.1 },
   'claude-haiku-5-5': { in: 0.1, out: 0.5, w5m: 0.125, w1h: 0.2, read: 0.01 },
   'claude-fable-5-2': { in: 8, out: 40, w5m: 10, w1h: 16, read: 0.2 },
@@ -170,6 +179,15 @@ const dirTranscripts = (raiz) =>
 function featureDelPrompt(lineaJson) {
   const m = lineaJson.replace(/\\\\/g, '/').match(/specs\/+(\d{3,}-[\w-]+)/);
   return m ? m[1] : null;
+}
+
+// El encargo es el primer mensaje del transcript. No siempre es la primera línea: antes pueden venir adjuntos.
+function encargo(texto) {
+  for (const l of texto.split('\n')) {
+    if (!l.includes('"message"')) continue;
+    try { if (JSON.parse(l).message?.content) return l; } catch {}
+  }
+  return '';
 }
 
 // Cada mensaje del asistente cuenta una vez (Claude Code lo reparte en varias líneas con el mismo id).
@@ -202,7 +220,7 @@ function costo(raiz, fid, dir = dirTranscripts(raiz)) {
     if (!fs.existsSync(sub)) continue;
     for (const f of fs.readdirSync(sub).filter((f) => /^agent-.*\.jsonl$/.test(f))) {
       const texto = fs.readFileSync(path.join(sub, f), 'utf8');
-      if (featureDelPrompt(texto.split('\n', 1)[0]) !== fid) continue;
+      if (featureDelPrompt(encargo(texto)) !== fid) continue;
       const c = costoTranscript(texto);
       total.usd += c.usd;
       total.sinPrecio += c.sinPrecio;
@@ -211,6 +229,50 @@ function costo(raiz, fid, dir = dirTranscripts(raiz)) {
   }
   total.usd = Math.round(total.usd * 100) / 100;
   return total;
+}
+
+// ---- Salud: ¿lo que se integró aguantó? ----
+// Por cada merge de una feature en la base, busca en los 7 días siguientes un revert de lo suyo o un `fix` que
+// toque sus mismos archivos. Los fix de ronda de otra feature no cuentan: son parte de construirla.
+// ponytail: mira tipo de commit y archivos, no la causa; un fix ajeno en un archivo compartido cuenta igual.
+const DIA_MS = 24 * 60 * 60 * 1000;
+const DIAS_SALUD = 7;
+const NO_CUENTAN = /^(specs\/|CHANGELOG|README|package-lock\.json$|yarn\.lock$|pnpm-lock\.yaml$)/;
+
+function commits(raiz, rango) {
+  const out = git(raiz, ['-c', 'core.quotepath=false', 'log', '--no-merges', '--name-only', '--format=%x1e%H%x1f%ct%x1f%s%x1f%b%x1f', rango]) || '';
+  return out.split('\x1e').filter((x) => x.trim()).map((x) => {
+    const [sha, seg, asunto, cuerpo, archivos] = x.split('\x1f');
+    return { sha, t: seg * 1000, asunto, cuerpo, archivos: archivos.split('\n').filter((a) => a && !NO_CUENTAN.test(a)) };
+  });
+}
+
+function salud(raiz, ahora = Date.now()) {
+  const base = baseDe(raiz);
+  const merges = (git(raiz, ['log', '--merges', '--reverse', '--format=%H%x1f%ct%x1f%s', base]) || '').split('\n').filter(Boolean).map((l) => {
+    const [sha, seg, asunto] = l.split('\x1f');
+    const m = asunto.match(/feature\/(\d{3,})-/) || (/^merge: (?!sincroniza)/.test(asunto) && asunto.match(/\((\d{3,})\)$/));
+    return m && { id: m[1], sha, t: seg * 1000, propios: commits(raiz, `${sha}^1..${sha}^2`) };
+  }).filter(Boolean);
+  const deRonda = new Set(merges.filter((m) => m.propios.some((c) => /^(feat|refactor|perf)\b/.test(c.asunto))).flatMap((m) => m.propios.map((c) => c.sha)));
+  return merges.map((m) => {
+    const archivos = new Set(m.propios.flatMap((c) => c.archivos));
+    const suyos = new Set([m.sha, ...m.propios.map((c) => c.sha)]);
+    const despues = commits(raiz, `${m.sha}..${base}`).filter((c) => c.t - m.t <= DIAS_SALUD * DIA_MS);
+    const reverts = despues.filter((c) => [...c.cuerpo.matchAll(/This reverts commit ([0-9a-f]{40})/g)].some((x) => suyos.has(x[1])));
+    const arreglos = despues.filter((c) => /^(fix|hotfix)\b/.test(c.asunto) && !deRonda.has(c.sha) && c.archivos.some((a) => archivos.has(a)));
+    const estado = reverts.length ? 'revertida' : arreglos.length ? 'arreglada' : ahora - m.t < DIAS_SALUD * DIA_MS ? 'en observación' : 'aguantó';
+    return { id: m.id, merge: m.sha.slice(0, 7), estado, arreglos: [...reverts, ...arreglos].map((c) => `${c.sha.slice(0, 7)} ${c.asunto}`) };
+  });
+}
+
+function textoSalud(lista) {
+  if (!lista.length) return 'SIN MEDIR: no hay features integradas en la rama base';
+  const medidas = lista.filter((x) => x.estado !== 'en observación');
+  return [
+    medidas.length ? `${medidas.filter((x) => x.estado === 'aguantó').length} de ${medidas.length} features aguantaron ${DIAS_SALUD} días sin arreglos ni reversiones` : `Todavía ninguna feature cumple ${DIAS_SALUD} días integrada`,
+    ...lista.map((x) => `- ${x.id} (${x.merge}): ${x.estado}${x.arreglos.length ? ` — ${x.arreglos.join('; ')}` : ''}`),
+  ].join('\n');
 }
 
 // Los worktrees de los subagentes deben partir de la rama actual (la de la feature), no de
@@ -244,15 +306,21 @@ function main(argv) {
     anotarAgente(raiz, a[0], a[1], a[2]);
     console.log(`agente de ${a[0]} ${a[1]} anotado`);
   } else if (cmd === 'costo') {
-    if (!a[0]) throw new Error('uso: herse-board costo <feature>');
-    const c = costo(raiz, a[0]);
+    if (!a[0]) throw new Error('uso: herse-board costo <feature> [repo donde se abrió la consola de Herse]');
+    const c = costo(raiz, a[0], dirTranscripts(a[1] ? path.resolve(a[1]) : raiz));
+    if (!c.agentes) {
+      console.log(`${a[0]}: SIN MEDIR, no hay subagentes de esta feature en los registros. Si la consola se abrió en otro repo, agrega su ruta al final`);
+      return;
+    }
     const board = JSON.parse(leer(rutaBoard(raiz)) || '{}');
     board.costos = { ...(board.costos || {}), [a[0]]: c };
     fs.mkdirSync(path.dirname(rutaBoard(raiz)), { recursive: true });
     fs.writeFileSync(rutaBoard(raiz), JSON.stringify(board, null, 2));
     sync(raiz);
     console.log(`${a[0]}: US$${c.usd.toFixed(2)} en ${c.agentes} subagentes (precio de lista de la API; sin la sesión de Herse)` +
-      (c.sinPrecio ? ` · ${c.sinPrecio} mensajes de un modelo sin precio en la tabla` : ''));
+      (c.sinPrecio ? ` · ${c.sinPrecio} mensajes de un modelo sin precio en la tabla: el total queda corto` : ''));
+  } else if (cmd === 'salud') {
+    console.log(textoSalud(salud(raiz)));
   } else if (cmd === 'preparar') {
     console.log(preparar(raiz)
       ? 'preparado: .claude/settings.json con worktree.baseRef = head (commitéalo)'
@@ -260,8 +328,55 @@ function main(argv) {
   } else if (cmd === 'ver') {
     console.log(leer(rutaBoard(raiz)) || '{}');
   } else {
-    console.log('uso: herse-board sync | agente <feature> <T#> <agentId> | costo <feature> | preparar | ver');
+    console.log('uso: herse-board sync | agente <feature> <T#> <agentId> | costo <feature> [repo] | salud | preparar | ver');
     process.exitCode = 1;
+  }
+}
+
+// Repo git temporal con base `master` (solo la dice AGENTS.md): una feature por cada caso.
+function testSalud(assert, os) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'herse-salud-'));
+  const T0 = Date.parse('2026-01-01T12:00:00Z');
+  const g = (dia, ...a) => {
+    const d = new Date(T0 + dia * DIA_MS).toISOString();
+    return execFileSync('git', a, { cwd: tmp, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_DATE: d, GIT_COMMITTER_DATE: d } }).toString().trim();
+  };
+  const commit = (dia, archivo, msg) => {
+    fs.appendFileSync(path.join(tmp, archivo), `${msg}\n`);
+    g(dia, 'add', '-A');
+    g(dia, 'commit', '-qm', msg);
+  };
+  const integrar = (dia, id, commits, msg = `merge: algo (${id.slice(0, 3)})`) => {
+    g(dia, 'switch', '-qc', `feature/${id}`);
+    for (const [archivo, m] of commits) commit(dia, archivo, m);
+    g(dia, 'switch', '-q', 'master');
+    g(dia, 'merge', '-q', '--no-ff', '-m', msg, `feature/${id}`);
+    return g(dia, 'rev-parse', 'HEAD');
+  };
+  try {
+    g(0, 'init', '-q', '-b', 'master');
+    for (const [k, v] of [['user.email', 't@t'], ['user.name', 't'], ['commit.gpgsign', 'false'], ['core.autocrlf', 'false']]) g(0, 'config', k, v);
+    fs.writeFileSync(path.join(tmp, 'AGENTS.md'), '- Rama de trabajo: `master`\n');
+    commit(0, 'base.txt', 'chore: base');
+    integrar(0, '001-a', [['a.js', 'feat: a (001-T1)'], ['a.js', 'fix: ronda 1 (001-T1)']]); // su propio fix de ronda no cuenta
+    integrar(1, '002-b', [['b.js', 'feat: b (002-T1)']], "Merge pull request #7 from yo/feature/002-b");
+    commit(2, 'a.js', 'fix: a fallaba con vacío'); // arregla la 001, no la 002
+    integrar(3, '003-c', [['b.js', 'feat: c (003-T1)'], ['b.js', 'fix: ronda 1 (003-T1)']]); // fix de ronda de otra feature: no es un arreglo de la 002
+    const m4 = integrar(4, '004-d', [['d.js', 'feat: d (004-T1)']]);
+    g(5, 'revert', '--no-edit', '-m', '1', m4);
+    integrar(6, '005-e', [['c.js', 'feat: e (005-T1)']]);
+    integrar(7, '006-f', [['c.js', 'fix: e fallaba (006-T1)'], ['c.js', 'test: e (006-T1)']]); // feature que solo arregla: cuenta contra la 005
+    commit(30, 'b.js', 'fix(b): muy tarde'); // fuera de los 7 días
+    integrar(31, '007-g', [['g.js', 'feat: g (007-T1)']]);
+    const s = Object.fromEntries(salud(tmp, T0 + 32 * DIA_MS).map((x) => [x.id, x]));
+    assert.deepStrictEqual(Object.fromEntries(Object.values(s).map((x) => [x.id, x.estado])), {
+      '001': 'arreglada', '002': 'aguantó', '003': 'aguantó', '004': 'revertida', '005': 'arreglada', '006': 'aguantó', '007': 'en observación' });
+    assert.strictEqual(s['001'].arreglos.length, 1);
+    assert.ok(textoSalud(Object.values(s)).startsWith('3 de 6 features aguantaron 7 días'));
+    assert.strictEqual(textoSalud([]), 'SIN MEDIR: no hay features integradas en la rama base');
+    assert.strictEqual(integrada(tmp, 'feature/001-a'), true, 'la base sale de AGENTS.md, no se supone main');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
@@ -321,7 +436,8 @@ function test() {
   assert.strictEqual(featureDelPrompt(JSON.stringify({ content: 'Repo C:\\r, feature specs\\012-abc rama' })), '012-abc');
   const trans = path.join(tmp, 'trans', 's1', 'subagents');
   fs.mkdirSync(trans, { recursive: true });
-  fs.writeFileSync(path.join(trans, 'agent-1.jsonl'), ['{"message":{"content":"Feature: specs/001-x"}}', msg('m1', 'claude-opus-5-5')].join('\n'));
+  fs.writeFileSync(path.join(trans, 'agent-1.jsonl'), ['{"type":"attachment","attachment":{"prompt":"sigue con specs/002-y"}}', // un adjunto antes del encargo no cuenta
+    '{"message":{"content":"Feature: specs/001-x"}}', msg('m1', 'claude-opus-5-6')].join('\n'));
   fs.writeFileSync(path.join(trans, 'agent-2.jsonl'), ['{"message":{"content":"Feature: specs/002-y"}}', msg('m2', 'claude-opus-5-5')].join('\n'));
   const co = costo(tmp, '001-x', path.join(tmp, 'trans'));
   assert.strictEqual(co.agentes, 1);
@@ -347,6 +463,7 @@ function test() {
   assert.deepStrictEqual(cfg, { permissions: { allow: ['Bash(ls)'] }, worktree: { baseRef: 'head' } });
   assert.strictEqual(preparar(tmp), false);
   fs.rmSync(tmp, { recursive: true });
+  testSalud(assert, os);
   console.log('herse-board: OK');
 }
 

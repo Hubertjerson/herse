@@ -63,7 +63,10 @@ function rutaDe(cwd = process.cwd()) {
   try {
     return raizProyecto(git(['rev-parse', '--show-toplevel'], cwd));
   } catch {
-    return raizProyecto(path.resolve(cwd));
+    // La ruta real, como la dará git cuando la carpeta sea un repo: sin esto, un enlace o un nombre corto de Windows (RUNNER~1) no migra.
+    let ruta = path.resolve(cwd);
+    try { ruta = fs.realpathSync.native(ruta); } catch {} // la carpeta no existe
+    return raizProyecto(ruta);
   }
 }
 
@@ -309,6 +312,10 @@ function test() {
   fs.mkdirSync(repo);
   const g = (...a) => execFileSync('git', a, { cwd: repo, stdio: 'ignore' });
   assert.strictEqual(proyectoDe(repo), rutaDe(repo), 'sin commits: la ruta');
+  const enlace = path.join(tmp, 'enlace');
+  fs.symlinkSync(repo, enlace, 'junction');
+  assert.strictEqual(rutaDe(enlace), rutaDe(repo), 'sin git, la ruta es la real, como la da git después');
+  fs.unlinkSync(enlace);
   guardar(db, { proyecto: rutaDe(repo), tipo: 'aprendizaje', texto: 'guardada antes de migrar' });
   g('init', '-q');
   g('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'raiz');

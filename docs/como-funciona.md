@@ -15,7 +15,7 @@ Para quien quiera contribuir o entender las piezas internas.
   → backend / frontend en paralelo     (1 worktree por agente, 1 commit por tarea; cada uno corre sus tests)
       (+ ai-engineer con sus tareas de prompts/evals; + documentador como última tarea si hay cambio visible)
   → RONDA N: devops integra
-      GATE (bin/herse-gate.js): «- Verificación:» de AGENTS.md de la rama base (build, lint, suite completa)
+      GATE (bin/herse-gate.js): «- Verificación:» de AGENTS.md de la rama base (build, lint, suite completa y, si hay, prueba de humo)
         + falla si la rama tocó «No tocar:» → reportes/ronda-N/gate.md «GATE: PASS|FAIL»
         FAIL → el dev arregla, misma ronda, sin gastar revisores (3 FAIL seguidos → tech-lead)
       se levanta la app · qa + reviewer (+ seguridad, + ux-ui, + performance, + accesibilidad) en paralelo
@@ -23,7 +23,7 @@ Para quien quiera contribuir o entender las piezas internas.
       CHANGES → se reanuda al mismo dev (máx. 3 rondas → tech-lead → usuario)
   → approver: decision.md «APPROVE|ESCALATE» (exige GATE: PASS en la última ronda)
   → devops: con APPROVE trae la base, gate de cierre y recién ahí integra (local; «Merge automático: no» lo evita)
-  → retro: costo (herse-board costo), aprendizajes a memoria; mejoras de Herse solo propuestas (mejoras/registro.md)
+  → retro: costo (herse-board costo), si lo anterior aguantó (herse-board salud), aprendizajes a memoria; mejoras de Herse solo propuestas (mejoras/registro.md)
       si NNN es múltiplo de 5: context-engineer → CONTEXTO.md (máx. 3 mejoras, dentro del tope de 3 de la retro)
   → reporte con rondas, costo, decisión y «Decisiones que tomé por ti»
   → cambios que pide el usuario → specs/<NNN>/feedback-<k>.md tal cual → nueva ronda
@@ -112,7 +112,11 @@ La función de PowerShell del README define `HERSE_SESION=1` (el log atribuye la
 
 Claude Code guarda los transcripts por carpeta, y Herse Panel calcula tokens y costo de cada proyecto a partir de ellos: lanza Herse desde la carpeta del proyecto, no desde la de Herse.
 
-`herse-board costo <feature>` suma los transcripts de los subagentes cuyo prompt empieza con `Feature: specs/<feature>` y los valora a precio de lista de la API (tabla `PRECIOS` en `bin/herse-board.js`). Lo guarda en `board.json` (`costos`). No incluye la sesión de Herse. El formato del transcript no está documentado y Claude Code borra los viejos, por eso Herse lo corre en la retro de cada feature.
+`herse-board costo <feature> [repo]` suma los transcripts de los subagentes cuyo prompt empieza con `Feature: specs/<feature>` y los valora a precio de lista de la API (tabla `PRECIOS` en `bin/herse-board.js`). Lo guarda en `board.json` (`costos`). No incluye la sesión de Herse. Si la consola se abrió en otro repo, `[repo]` es su ruta: se lee una sola carpeta de registros por vez. Si no encuentra subagentes dice `SIN MEDIR` y no guarda nada. El formato del transcript no está documentado y Claude Code borra los viejos, por eso Herse lo corre en la retro de cada feature.
+
+## Salud de lo integrado
+
+`herse-board salud` busca en la rama base cada merge de una feature y mira sus 7 días siguientes: `aguantó`, `arreglada` (un `fix` posterior tocó sus archivos), `revertida` o `en observación`. Los `fix` de ronda de otra feature no cuentan. Solo reconoce merges con el mensaje de devops (`merge: … (<NNN>)`) o que nombren `feature/<NNN>-…`: un squash no se ve. Mira archivos, no causas, así que una `arreglada` hay que comprobarla.
 
 ## Desarrollo local
 
@@ -120,6 +124,8 @@ Claude Code guarda los transcripts por carpeta, y Herse Panel calcula tokens y c
 - Instalar desde una copia local: `/plugin marketplace add <ruta-a-herse>` y luego `/plugin install herse@herse-local`
 
 ## Verificar
+
+En GitHub lo corre `.github/workflows/verificar.yml` en cada PR, en Linux y Windows.
 
 ```
 node hooks/log-event.js --test

@@ -1,0 +1,27 @@
+# Los autotests de Herse desde una copia limpia. Al agregar un script en bin/, súmalo aquí.
+name: Verificar
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  autotests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node bin/herse-board.js --test
+      - run: node bin/herse-coord.js --test
+      - run: node bin/herse-gate.js --test
+      - run: node bin/herse-issue.js --test
+      - run: node bin/herse-mem.js --test
+      - run: node hooks/log-event.js --test
