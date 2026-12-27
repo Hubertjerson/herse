@@ -12,10 +12,12 @@
 //   herse-board sync                         # recalcula board.json (lo llaman los hooks)
 //   herse-board agente <feature> <T#> <id>   # anota el agente que construyó una tarea
 //   herse-board costo <feature> [repo]       # suma lo que costaron los subagentes de la feature
+//   herse-board salud                        # ¿lo integrado aguantó 7 días sin arreglos ni reversiones?
 //   herse-board ver                          # imprime board.json
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { ramaBase } = require('./herse-gate.js');
 
 const REVISORES_VALIDOS = ['qa', 'reviewer', 'seguridad', 'ux-ui', 'performance', 'accesibilidad'];
 
@@ -60,8 +62,12 @@ function git(raiz, args) {
   }
 }
 
+// La misma base que usa el gate: «Rama de trabajo» de AGENTS.md (el de la carpeta principal si el worktree no lo tiene).
+const baseDe = (raiz) => ramaBase(leer(path.join(raiz, 'AGENTS.md')) || leer(path.join(raizProyecto(raiz), 'AGENTS.md')),
+  (r) => git(raiz, ['rev-parse', '--verify', '--quiet', r]) !== null);
+
 function integrada(raiz, rama) {
-  const base = git(raiz, ['rev-parse', '--verify', '--quiet', 'develop']) !== null ? 'develop' : 'main';
+  const base = baseDe(raiz);
   // rama ya borrada tras integrarla: cuenta si su decision.md está en la base
   if (git(raiz, ['rev-parse', '--verify', '--quiet', rama]) === null)
     return git(raiz, ['cat-file', '-e', `${base}:specs/${rama.replace(/^feature\//, '')}/decision.md`]) !== null;
@@ -225,6 +231,50 @@ function costo(raiz, fid, dir = dirTranscripts(raiz)) {
   return total;
 }
 
+// ---- Salud: ¿lo que se integró aguantó? ----
+// Por cada merge de una feature en la base, busca en los 7 días siguientes un revert de lo suyo o un `fix` que
+// toque sus mismos archivos. Los fix de ronda de otra feature no cuentan: son parte de construirla.
+// ponytail: mira tipo de commit y archivos, no la causa; un fix ajeno en un archivo compartido cuenta igual.
+const DIA_MS = 24 * 60 * 60 * 1000;
+const DIAS_SALUD = 7;
+const NO_CUENTAN = /^(specs\/|CHANGELOG|README|package-lock\.json$|yarn\.lock$|pnpm-lock\.yaml$)/;
+
+function commits(raiz, rango) {
+  const out = git(raiz, ['-c', 'core.quotepath=false', 'log', '--no-merges', '--name-only', '--format=%x1e%H%x1f%ct%x1f%s%x1f%b%x1f', rango]) || '';
+  return out.split('\x1e').filter((x) => x.trim()).map((x) => {
+    const [sha, seg, asunto, cuerpo, archivos] = x.split('\x1f');
+    return { sha, t: seg * 1000, asunto, cuerpo, archivos: archivos.split('\n').filter((a) => a && !NO_CUENTAN.test(a)) };
+  });
+}
+
+function salud(raiz, ahora = Date.now()) {
+  const base = baseDe(raiz);
+  const merges = (git(raiz, ['log', '--merges', '--reverse', '--format=%H%x1f%ct%x1f%s', base]) || '').split('\n').filter(Boolean).map((l) => {
+    const [sha, seg, asunto] = l.split('\x1f');
+    const m = asunto.match(/feature\/(\d{3,})-/) || (/^merge: (?!sincroniza)/.test(asunto) && asunto.match(/\((\d{3,})\)$/));
+    return m && { id: m[1], sha, t: seg * 1000, propios: commits(raiz, `${sha}^1..${sha}^2`) };
+  }).filter(Boolean);
+  const deRonda = new Set(merges.filter((m) => m.propios.some((c) => /^(feat|refactor|perf)\b/.test(c.asunto))).flatMap((m) => m.propios.map((c) => c.sha)));
+  return merges.map((m) => {
+    const archivos = new Set(m.propios.flatMap((c) => c.archivos));
+    const suyos = new Set([m.sha, ...m.propios.map((c) => c.sha)]);
+    const despues = commits(raiz, `${m.sha}..${base}`).filter((c) => c.t - m.t <= DIAS_SALUD * DIA_MS);
+    const reverts = despues.filter((c) => [...c.cuerpo.matchAll(/This reverts commit ([0-9a-f]{40})/g)].some((x) => suyos.has(x[1])));
+    const arreglos = despues.filter((c) => /^(fix|hotfix)\b/.test(c.asunto) && !deRonda.has(c.sha) && c.archivos.some((a) => archivos.has(a)));
+    const estado = reverts.length ? 'revertida' : arreglos.length ? 'arreglada' : ahora - m.t < DIAS_SALUD * DIA_MS ? 'en observación' : 'aguantó';
+    return { id: m.id, merge: m.sha.slice(0, 7), estado, arreglos: [...reverts, ...arreglos].map((c) => `${c.sha.slice(0, 7)} ${c.asunto}`) };
+  });
+}
+
+function textoSalud(lista) {
+  if (!lista.length) return 'SIN MEDIR: no hay features integradas en la rama base';
+  const medidas = lista.filter((x) => x.estado !== 'en observación');
+  return [
+    medidas.length ? `${medidas.filter((x) => x.estado === 'aguantó').length} de ${medidas.length} features aguantaron ${DIAS_SALUD} días sin arreglos ni reversiones` : `Todavía ninguna feature cumple ${DIAS_SALUD} días integrada`,
+    ...lista.map((x) => `- ${x.id} (${x.merge}): ${x.estado}${x.arreglos.length ? ` — ${x.arreglos.join('; ')}` : ''}`),
+  ].join('\n');
+}
+
 // Los worktrees de los subagentes deben partir de la rama actual (la de la feature), no de
 // origin/<rama por defecto>, que es lo que hace Claude Code por defecto en repos con remoto.
 // Devuelve true si tuvo que escribir .claude/settings.json.
@@ -269,6 +319,8 @@ function main(argv) {
     sync(raiz);
     console.log(`${a[0]}: US$${c.usd.toFixed(2)} en ${c.agentes} subagentes (precio de lista de la API; sin la sesión de Herse)` +
       (c.sinPrecio ? ` · ${c.sinPrecio} mensajes de un modelo sin precio en la tabla: el total queda corto` : ''));
+  } else if (cmd === 'salud') {
+    console.log(textoSalud(salud(raiz)));
   } else if (cmd === 'preparar') {
     console.log(preparar(raiz)
       ? 'preparado: .claude/settings.json con worktree.baseRef = head (commitéalo)'
@@ -276,8 +328,55 @@ function main(argv) {
   } else if (cmd === 'ver') {
     console.log(leer(rutaBoard(raiz)) || '{}');
   } else {
-    console.log('uso: herse-board sync | agente <feature> <T#> <agentId> | costo <feature> [repo] | preparar | ver');
+    console.log('uso: herse-board sync | agente <feature> <T#> <agentId> | costo <feature> [repo] | salud | preparar | ver');
     process.exitCode = 1;
+  }
+}
+
+// Repo git temporal con base `master` (solo la dice AGENTS.md): una feature por cada caso.
+function testSalud(assert, os) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'herse-salud-'));
+  const T0 = Date.parse('2026-01-01T12:00:00Z');
+  const g = (dia, ...a) => {
+    const d = new Date(T0 + dia * DIA_MS).toISOString();
+    return execFileSync('git', a, { cwd: tmp, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_DATE: d, GIT_COMMITTER_DATE: d } }).toString().trim();
+  };
+  const commit = (dia, archivo, msg) => {
+    fs.appendFileSync(path.join(tmp, archivo), `${msg}\n`);
+    g(dia, 'add', '-A');
+    g(dia, 'commit', '-qm', msg);
+  };
+  const integrar = (dia, id, commits, msg = `merge: algo (${id.slice(0, 3)})`) => {
+    g(dia, 'switch', '-qc', `feature/${id}`);
+    for (const [archivo, m] of commits) commit(dia, archivo, m);
+    g(dia, 'switch', '-q', 'master');
+    g(dia, 'merge', '-q', '--no-ff', '-m', msg, `feature/${id}`);
+    return g(dia, 'rev-parse', 'HEAD');
+  };
+  try {
+    g(0, 'init', '-q', '-b', 'master');
+    for (const [k, v] of [['user.email', 't@t'], ['user.name', 't'], ['commit.gpgsign', 'false'], ['core.autocrlf', 'false']]) g(0, 'config', k, v);
+    fs.writeFileSync(path.join(tmp, 'AGENTS.md'), '- Rama de trabajo: `master`\n');
+    commit(0, 'base.txt', 'chore: base');
+    integrar(0, '001-a', [['a.js', 'feat: a (001-T1)'], ['a.js', 'fix: ronda 1 (001-T1)']]); // su propio fix de ronda no cuenta
+    integrar(1, '002-b', [['b.js', 'feat: b (002-T1)']], "Merge pull request #7 from yo/feature/002-b");
+    commit(2, 'a.js', 'fix: a fallaba con vacío'); // arregla la 001, no la 002
+    integrar(3, '003-c', [['b.js', 'feat: c (003-T1)'], ['b.js', 'fix: ronda 1 (003-T1)']]); // fix de ronda de otra feature: no es un arreglo de la 002
+    const m4 = integrar(4, '004-d', [['d.js', 'feat: d (004-T1)']]);
+    g(5, 'revert', '--no-edit', '-m', '1', m4);
+    integrar(6, '005-e', [['c.js', 'feat: e (005-T1)']]);
+    integrar(7, '006-f', [['c.js', 'fix: e fallaba (006-T1)'], ['c.js', 'test: e (006-T1)']]); // feature que solo arregla: cuenta contra la 005
+    commit(30, 'b.js', 'fix(b): muy tarde'); // fuera de los 7 días
+    integrar(31, '007-g', [['g.js', 'feat: g (007-T1)']]);
+    const s = Object.fromEntries(salud(tmp, T0 + 32 * DIA_MS).map((x) => [x.id, x]));
+    assert.deepStrictEqual(Object.fromEntries(Object.values(s).map((x) => [x.id, x.estado])), {
+      '001': 'arreglada', '002': 'aguantó', '003': 'aguantó', '004': 'revertida', '005': 'arreglada', '006': 'aguantó', '007': 'en observación' });
+    assert.strictEqual(s['001'].arreglos.length, 1);
+    assert.ok(textoSalud(Object.values(s)).startsWith('3 de 6 features aguantaron 7 días'));
+    assert.strictEqual(textoSalud([]), 'SIN MEDIR: no hay features integradas en la rama base');
+    assert.strictEqual(integrada(tmp, 'feature/001-a'), true, 'la base sale de AGENTS.md, no se supone main');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
@@ -364,6 +463,7 @@ function test() {
   assert.deepStrictEqual(cfg, { permissions: { allow: ['Bash(ls)'] }, worktree: { baseRef: 'head' } });
   assert.strictEqual(preparar(tmp), false);
   fs.rmSync(tmp, { recursive: true });
+  testSalud(assert, os);
   console.log('herse-board: OK');
 }
 

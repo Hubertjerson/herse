@@ -5,6 +5,9 @@
 |---|---|---|---|---|---|---|---|
 | <n> | <n> | <n> | <n> | <n> | sí/no | sí/no | US$<n> |
 
+## Features anteriores (`herse-board salud`)
+<n> de <n> aguantaron 7 días. <Las arregladas o revertidas: qué pasó y qué no lo detectó.>
+
 ## Qué costó de más
 1. <qué pasó> — evidencia: <reporte o archivo> — causa: <por qué>
 
