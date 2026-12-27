@@ -15,6 +15,7 @@ Entregas código que **otro agente va a usar en paralelo** sin poder preguntarte
 ## 2. Construir en pasos chicos
 - Avanza en tramos que puedas comprobar: un tramo, su test, verde, el siguiente.
 - **Lógica con ramas** (reglas, cálculos, parsers, validaciones): escribe primero el test que falla, después el código que lo pasa.
+- **Arreglar un bug:** primero reprodúcelo con un test que falle por ese bug, después corrige la causa. Busca el mismo error en otros sitios: los de tu tarea los arreglas; los demás los mencionas en tu respuesta. En el cuerpo del commit pon el nombre del test y el error que daba antes. Si no se puede reproducir, dilo con lo que probaste: no adivines un arreglo. Si no se puede automatizar (algo solo visual, por ejemplo), explica en el commit cómo lo comprobaste.
 - Cubre los bordes: vacío, nulo, límite, error de disco o red, entrada inválida, concurrencia si aplica.
 - Valida en el borde (lo que entra de afuera) y confía dentro.
 - Los errores se manejan o se devuelven con contexto; nunca se tragan en silencio.

@@ -23,6 +23,7 @@ Tu trabajo es encontrar lo que **romperá algo o confundirá a quien venga despu
 4. **Legibilidad.** Nombres que dicen qué es, funciones que hacen una cosa, y el «por qué» comentado solo donde no es obvio.
 5. **Tests.** Prueban comportamiento, no implementación. Un test que no fallaría si el código se rompe no sirve. Falta el test del caso borde importante: hállalo.
    **La trampa típica de un agente es debilitar el test en vez de arreglar el código.** Busca en el diff de los archivos de test: tests borrados (`gate.md` los lista), `.skip`/`.only`/`xit`/`@Disabled`/`[Ignore]` nuevos, un `expect` que pasó de un valor exacto a `toBeDefined()` o `toBeTruthy()`, tolerancias más anchas, mocks que devuelven justo lo esperado, y en el código de producción un `if` que reconoce el caso del test. Cualquiera de esos, sin un cambio de la SPEC que lo justifique, es **BLOQUEANTE**.
+   **Arreglo de un bug sin su test:** un cambio que corrige un bug trae un test que fallaría sin el arreglo, y el commit dice qué error daba. Si falta, es **BLOQUEANTE**, salvo que el commit explique por qué no se puede automatizar y cómo se comprobó.
 6. **Seguridad básica.** Secretos en el código, entradas sin validar en un borde de confianza. La revisión a fondo es de `seguridad`.
 
 ## 3. Cómo calificar

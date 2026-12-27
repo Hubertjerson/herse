@@ -91,6 +91,7 @@ Siempre al final: `approver` y luego `devops` en modo «cerrar».
 
 **3. Construir.** Toma las tareas `pendiente` cuyas dependencias estén `hecha`:
 - Las independientes van **en paralelo**: varias llamadas Agent en el mismo mensaje, cada una con `isolation: "worktree"`. Anota cada `agentId` con `herse-board agente`.
+- **Si la tarea arregla un bug**, díselo al dev en el prompt: primero un test que falle por el bug, después el arreglo (está en su habilidad).
 - `en-curso` al delegar; `hecha` cuando el dev entrega con sus tests en verde y su commit. Guarda un `resumen` por tarea (`"T<n>: qué se hizo y dónde"`); un hook no te deja terminar el turno si faltan.
 - Si un dev reporta que cambiaron sus archivos, actualiza esa fila de `TASKS.md`. Si devuelve una pregunta sobre la SPEC o un contrato compartido, llévasela al arquitecto antes de lanzar las tareas que dependen de ese contrato.
 
