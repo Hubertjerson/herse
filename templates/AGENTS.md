@@ -12,8 +12,8 @@ Instrucciones para agentes de IA que trabajan en este repo (Herse, Codex, Cursor
 - Tests: `<...>`
 - Lint: `<...>`
 - Levantar local: `<...>`
-- Verificación: `<build>` · `<lint>` · `<suite completa de tests>`
-<!-- Verificación: lo que el gate de Herse corre, en orden, antes de cada ronda de revisión y antes de integrar. Un comando por `…`, sin modo watch ni preguntas. Se lee de esta línea en la rama base: una rama no puede cambiar con qué se la juzga. -->
+- Verificación: `<build>` · `<lint>` · `<suite completa de tests>` · `<prueba de humo>`
+<!-- Verificación: lo que el gate de Herse corre, en orden, antes de cada ronda de revisión y antes de integrar. Un comando por `…`, sin modo watch ni preguntas. La prueba de humo arranca la app de verdad, recorre lo esencial y termina sola; quítala si el proyecto no se puede levantar. Se lee de esta línea en la rama base: una rama no puede cambiar con qué se la juzga. -->
 
 
 ## Estructura
