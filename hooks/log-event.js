@@ -68,6 +68,7 @@ function main() {
 if (require.main === module) {
   if (process.argv[2] === '--test') {
     const assert = require('assert');
+    delete process.env.HERSE_SESION; // la consola `herse` la define; el test parte sin ella
     const e = toEvent({ hook_event_name: 'PostToolUse', session_id: 's1', tool_name: 'Edit', tool_input: { file_path: 'a.ts', new_string: 'SECRETO' } });
     assert.strictEqual(e.event, 'execute_tool');
     assert.strictEqual(e.target, 'a.ts');
